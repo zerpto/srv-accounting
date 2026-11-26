@@ -1,0 +1,60 @@
+# The manifest of the accounting extension. app/manifest.yaml/route.ts serves it at /manifest.yaml
+# after filling the placeholders: route comes from extension.json, version from package.json,
+# remote from EXTENSION_URL, expose and shared from @zerpto/ui. The extension key is written out
+# here and must match `key` in extension.json.
+# `accounting` is first-party and not a core extension (`CORE_KEYS` in IAM): it is registered with
+# this address and approved once, and each company can then enable or disable it. Nothing
+# registers it yet.
+# Shape and checks: srv.iam/service/src/extensions/manifest.rs and manifest_check.rs.
+key: accounting
+name: Accounting
+description: Chart of accounts, general ledger, journal entries and accounting periods.
+version: "${version}"
+core_api: "^1"
+requires:
+  services: []
+  grpc: []
+  topics: []
+  permissions: []
+backend:
+  publishes: []
+  # `accounting.{resource}.{action}`; keep in step with remote/permissions.ts. The spec names no
+  # permission keys yet, so these are this extension's proposal (see README).
+  permissions:
+    - { key: "accounts.read", kind: read, minimum_plan: paid, description: "View the chart of accounts." }
+    - { key: "accounts.manage", kind: write, minimum_plan: paid, description: "Create, change and archive accounts." }
+    - { key: "journal.read", kind: read, minimum_plan: paid, description: "View journal entries." }
+    - { key: "journal.manage", kind: write, minimum_plan: paid, description: "Post manual journal entries and reverse entries." }
+    - { key: "periods.read", kind: read, minimum_plan: paid, description: "View accounting periods." }
+    - { key: "periods.manage", kind: write, minimum_plan: paid, description: "Close accounting periods." }
+frontend:
+  mode: module-federation
+  remote: ${remote}
+  expose: ${expose}
+  shared: ${shared}
+  menu:
+    - key: journal
+      # One of: sales, purchases, inventory, accounting, tax-assets, catalog.
+      group: accounting
+      order: 10
+      # An icon name in web.app/src/components/app/menu-icons.ts.
+      icon: book-open
+      label: { en: Journal entries, id: Jurnal umum }
+      route: ${route}/journal
+      create_route: ${route}/journal/new
+      permission: journal.read
+    - key: accounts
+      group: accounting
+      order: 20
+      icon: building-library
+      label: { en: Chart of accounts, id: Bagan akun }
+      route: ${route}/accounts
+      create_route: ${route}/accounts/new
+      permission: accounts.read
+    - key: periods
+      group: accounting
+      order: 30
+      icon: calendar-days
+      label: { en: Periods, id: Periode }
+      route: ${route}/periods
+      permission: periods.read

@@ -1,0 +1,14 @@
+/*
+ * What the web app provides around an extension: preflight, theme variables, base styles and the
+ * utilities of `@zerpto/ui` and the shell. Standalone only; never import it from `Routes`.
+ */
+@import "tailwindcss" source(none);
+@import "@zerpto/ui/host.css";
+
+@source "./";
+
+/* The web app's side panel width (its `globals.css`), which the detail panels use. */
+:root {
+  --side-panel-width: 28rem;
+  --side-panel-w: clamp(22rem, var(--side-panel-width), min(80rem, 50vw));
+}
