@@ -6719,6 +6719,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "zerpto-accounting"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "dotenvy",
+ "hex",
+ "insta",
+ "loco-rs",
+ "migration",
+ "rstest",
+ "sea-orm",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "tokio",
+ "tonic",
+ "tracing",
+ "tracing-subscriber",
+ "ts-rs",
+ "uuid",
+ "validator",
+ "zerpto-core",
+ "zerpto-proto",
+]
+
+[[package]]
 name = "zerpto-core"
 version = "0.1.0"
 source = "git+https://github.com/zerpto/srv-core?tag=v0.1.0#dfd35288be0151a296b3a77c95e0d814fe347b21"
@@ -6757,34 +6785,6 @@ dependencies = [
  "tonic",
  "tonic-prost",
  "tonic-prost-build",
-]
-
-[[package]]
-name = "zerpto_accounting"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "axum",
- "chrono",
- "dotenvy",
- "hex",
- "insta",
- "loco-rs",
- "migration",
- "rstest",
- "sea-orm",
- "serde",
- "serde_json",
- "serial_test",
- "tokio",
- "tonic",
- "tracing",
- "tracing-subscriber",
- "ts-rs",
- "uuid",
- "validator",
- "zerpto-core",
- "zerpto-proto",
 ]
 
 [[package]]
