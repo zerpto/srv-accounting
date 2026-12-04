@@ -33,28 +33,51 @@ async fn the_journal_is_newest_first_filterable_and_cursor_paged() {
 
         let (status, list) = call(&request, "GET", JOURNAL, token, None, None).await;
         assert_eq!(status, 200);
-        assert_eq!(numbers(&list), ["JE-2026-000003", "JE-2026-000002", "JE-2026-000001"]);
+        assert_eq!(
+            numbers(&list),
+            ["JE-2026-000003", "JE-2026-000002", "JE-2026-000001"]
+        );
         assert_eq!(list["meta"]["pagination"]["has_more"], false);
         assert_eq!(list["meta"]["pagination"]["next_cursor"], Value::Null);
 
         for (query, expected) in [
-            ("sort=date", vec!["JE-2026-000001", "JE-2026-000002", "JE-2026-000003"]),
-            ("date_from=2026-10-01", vec!["JE-2026-000003", "JE-2026-000002"]),
+            (
+                "sort=date",
+                vec!["JE-2026-000001", "JE-2026-000002", "JE-2026-000003"],
+            ),
+            (
+                "date_from=2026-10-01",
+                vec!["JE-2026-000003", "JE-2026-000002"],
+            ),
             ("date_to=2026-09-30", vec!["JE-2026-000001"]),
             ("source=manual&date_from=2026-10-06", vec!["JE-2026-000003"]),
             ("source=expense", vec![]),
             (&format!("account_id={bank}"), vec!["JE-2026-000002"]),
             ("account_id=nonsense", vec![]),
         ] {
-            let (status, list) =
-                call(&request, "GET", &format!("{JOURNAL}?{query}"), token, None, None).await;
+            let (status, list) = call(
+                &request,
+                "GET",
+                &format!("{JOURNAL}?{query}"),
+                token,
+                None,
+                None,
+            )
+            .await;
             assert_eq!(status, 200, "{query}");
             assert_eq!(numbers(&list), expected, "{query}");
         }
 
         // Page by cursor, two at a time.
-        let (_, first) =
-            call(&request, "GET", &format!("{JOURNAL}?limit=2"), token, None, None).await;
+        let (_, first) = call(
+            &request,
+            "GET",
+            &format!("{JOURNAL}?limit=2"),
+            token,
+            None,
+            None,
+        )
+        .await;
         assert_eq!(numbers(&first), ["JE-2026-000003", "JE-2026-000002"]);
         assert_eq!(first["meta"]["pagination"]["has_more"], true);
         let cursor = first["meta"]["pagination"]["next_cursor"].as_str().unwrap();
@@ -70,10 +93,23 @@ async fn the_journal_is_newest_first_filterable_and_cursor_paged() {
         assert_eq!(numbers(&second), ["JE-2026-000001"]);
         assert_eq!(second["meta"]["pagination"]["next"], Value::Null);
 
-        for query in ["limit=0", "limit=101", "cursor=garbage", "sort=number", "source=nope",
-                      "date_from=yesterday"] {
-            let (status, _) =
-                call(&request, "GET", &format!("{JOURNAL}?{query}"), token, None, None).await;
+        for query in [
+            "limit=0",
+            "limit=101",
+            "cursor=garbage",
+            "sort=number",
+            "source=nope",
+            "date_from=yesterday",
+        ] {
+            let (status, _) = call(
+                &request,
+                "GET",
+                &format!("{JOURNAL}?{query}"),
+                token,
+                None,
+                None,
+            )
+            .await;
             assert_eq!(status, 400, "{query}");
         }
     })

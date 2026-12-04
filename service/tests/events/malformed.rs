@@ -21,7 +21,10 @@ async fn a_bad_payload_is_acknowledged_without_seeding() {
         with_data(Some(tenant.clone()), json!("text")),
         with_data(Some(tenant.clone()), json!({ "extension_key": 7 })),
         with_data(None, json!({ "extension_key": ACCOUNTING })),
-        with_data(Some("not-a-uuid".to_string()), json!({ "extension_key": ACCOUNTING })),
+        with_data(
+            Some("not-a-uuid".to_string()),
+            json!({ "extension_key": ACCOUNTING }),
+        ),
     ];
     for event in bad {
         ExtensionEnabledHandler.handle(ctx, event).await.unwrap();

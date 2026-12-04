@@ -13,7 +13,9 @@ use zerpto_proto::iam::v1::tenants_server::TenantsServer;
 
 use super::tenants::Currencies;
 
-/// IAM: its `Authorization` allows a user the permissions granted to them here
+/// A stub of IAM's gRPC services.
+///
+/// Its `Authorization` allows a user the permissions granted to them here
 /// and denies everyone else, and its `Tenants`, when started with it, knows
 /// the base currencies given. Stops when dropped.
 pub struct AuthorizationStub(tokio::task::JoinHandle<()>);

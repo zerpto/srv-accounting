@@ -48,8 +48,15 @@ async fn list_filters_sorts_and_pages() {
             ("sort=name", vec!["1-1100", "1-1000", "4-1000"]),
             ("per_page=1&page=2", vec!["1-1100"]),
         ] {
-            let (status, list) =
-                call(&request, "GET", &format!("{ACCOUNTS}?{query}"), token, None, None).await;
+            let (status, list) = call(
+                &request,
+                "GET",
+                &format!("{ACCOUNTS}?{query}"),
+                token,
+                None,
+                None,
+            )
+            .await;
             assert_eq!(status, 200, "{query}");
             assert_eq!(codes(&list), expected, "{query}");
         }
@@ -60,8 +67,15 @@ async fn list_filters_sorts_and_pages() {
             "per_page=0",
             "created_after=yesterday",
         ] {
-            let (status, _) =
-                call(&request, "GET", &format!("{ACCOUNTS}?{query}"), token, None, None).await;
+            let (status, _) = call(
+                &request,
+                "GET",
+                &format!("{ACCOUNTS}?{query}"),
+                token,
+                None,
+                None,
+            )
+            .await;
             assert_eq!(status, 400, "{query}");
         }
     })

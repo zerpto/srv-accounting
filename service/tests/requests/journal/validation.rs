@@ -52,8 +52,7 @@ async fn invalid_entries_are_refused() {
             ("bad currency", currency),
             ("bad account id", bad_account),
         ] {
-            let (status, resp) =
-                call(&request, "POST", JOURNAL, token, Some(entry), None).await;
+            let (status, resp) = call(&request, "POST", JOURNAL, token, Some(entry), None).await;
             assert_eq!(status, 422, "{name}: {resp}");
         }
         let (_, list) = call(&request, "GET", JOURNAL, token, None, None).await;

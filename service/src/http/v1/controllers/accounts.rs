@@ -31,7 +31,10 @@ use crate::{
 
 /// Reading accounts needs either permission. The keys are the ones the
 /// extension's manifest declares (`../federation/manifest.yaml`).
-const READ: [&str; 2] = ["zerpto.accounting.accounts.read", "zerpto.accounting.accounts.manage"];
+const READ: [&str; 2] = [
+    "zerpto.accounting.accounts.read",
+    "zerpto.accounting.accounts.manage",
+];
 /// Changing accounts needs `zerpto.accounting.accounts.manage`.
 const MANAGE: [&str; 1] = ["zerpto.accounting.accounts.manage"];
 

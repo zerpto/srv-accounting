@@ -14,14 +14,23 @@ async fn other_extensions_and_events_are_ignored() {
     let ctx = &boot.app_context;
     let tenant = Uuid::now_v7();
 
-    ExtensionEnabledHandler.handle(ctx, enabled(tenant, "@zerpto/inventory")).await.unwrap();
-    ExtensionEnabledHandler.handle(ctx, enabled(tenant, "@acme/accounting")).await.unwrap();
+    ExtensionEnabledHandler
+        .handle(ctx, enabled(tenant, "@zerpto/inventory"))
+        .await
+        .unwrap();
+    ExtensionEnabledHandler
+        .handle(ctx, enabled(tenant, "@acme/accounting"))
+        .await
+        .unwrap();
     let other_type = EventEnvelope::new(
         "extension.disabled",
         Some(tenant.to_string()),
         serde_json::json!({ "extension_key": "@zerpto/accounting" }),
     );
-    ExtensionEnabledHandler.handle(ctx, other_type).await.unwrap();
+    ExtensionEnabledHandler
+        .handle(ctx, other_type)
+        .await
+        .unwrap();
 
     let count = accounts::Entity::find()
         .filter(accounts::Column::TenantId.eq(tenant))

@@ -21,8 +21,7 @@ async fn reversing_swaps_the_sides_and_marks_the_original() {
         let id = entry["id"].as_str().unwrap();
         let path = format!("{JOURNAL}/{id}/reverse");
 
-        let (status, reversal) =
-            call(&request, "POST", &path, token, None, Some("r-1")).await;
+        let (status, reversal) = call(&request, "POST", &path, token, None, Some("r-1")).await;
         assert_eq!(status, 201, "{reversal}");
         let reversal = &reversal["data"];
         assert_ne!(reversal["id"], entry["id"]);
@@ -33,10 +32,20 @@ async fn reversing_swaps_the_sides_and_marks_the_original() {
         assert_eq!(reversal["lines"][0]["debit"], "0.00");
         assert_eq!(reversal["lines"][0]["credit"], "250.00");
         assert_eq!(reversal["lines"][1]["debit"], "250.00");
-        assert!(reversal["description"].as_str().unwrap().starts_with("Reversal of JE-"));
+        assert!(reversal["description"]
+            .as_str()
+            .unwrap()
+            .starts_with("Reversal of JE-"));
 
-        let (_, original) =
-            call(&request, "GET", &format!("{JOURNAL}/{id}"), token, None, None).await;
+        let (_, original) = call(
+            &request,
+            "GET",
+            &format!("{JOURNAL}/{id}"),
+            token,
+            None,
+            None,
+        )
+        .await;
         assert_eq!(original["data"]["status"], "reversed");
 
         // The same key returns the same reversal; a new one is refused.

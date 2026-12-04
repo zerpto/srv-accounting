@@ -16,9 +16,17 @@ fn the_standard_chart_is_consistent() {
                 assert_eq!(parent.account_type, entry.account_type);
                 assert!(entry.postable);
             }
-            None => assert!(!entry.postable, "{} has no parent so it is a header", entry.code),
+            None => assert!(
+                !entry.postable,
+                "{} has no parent so it is a header",
+                entry.code
+            ),
         }
-        assert!(seen.insert(entry.code, entry).is_none(), "{} twice", entry.code);
+        assert!(
+            seen.insert(entry.code, entry).is_none(),
+            "{} twice",
+            entry.code
+        );
     }
     let codes: HashSet<_> = CHART.iter().map(|e| e.code).collect();
     assert_eq!(codes.len(), CHART.len());

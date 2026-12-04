@@ -4,8 +4,9 @@ use sea_orm_migration::prelude::*;
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-/// Ported from the monolith. `tenant_id` is IAM's record: a plain UUID.
-/// `source_id` names the document of another service that made the entry (or
+/// Ported from the monolith.
+///
+/// `tenant_id` is IAM's record: a plain UUID. `source_id` names the document of another service that made the entry (or
 /// the entry a reversal reverses), so it is text without a foreign key.
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {

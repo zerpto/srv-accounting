@@ -22,17 +22,24 @@ async fn a_second_seed_is_a_no_op_even_after_archiving() {
     let tenant = Uuid::now_v7();
     let other = Uuid::now_v7();
 
-    Model::seed_default_chart(db, tenant, "evt-1").await.unwrap();
+    Model::seed_default_chart(db, tenant, "evt-1")
+        .await
+        .unwrap();
     archive_all(db, tenant).await;
 
-    let again = Model::seed_default_chart(db, tenant, "evt-2").await.unwrap();
+    let again = Model::seed_default_chart(db, tenant, "evt-2")
+        .await
+        .unwrap();
     assert_eq!(again, SeedOutcome::AlreadySeeded);
     let rows = accounts_of(db, tenant).await;
     assert_eq!(rows.len(), CHART.len());
     assert!(rows.iter().all(|a| !a.is_active()));
 
     // The marker keeps the event that seeded.
-    let marker = chart_seedings::Model::find_for_tenant(db, tenant).await.unwrap().unwrap();
+    let marker = chart_seedings::Model::find_for_tenant(db, tenant)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(marker.event_id, "evt-1");
 
     assert!(accounts_of(db, other).await.is_empty());
@@ -55,7 +62,10 @@ async fn concurrent_seeds_leave_one_chart() {
     );
     let outcomes = [a.unwrap(), b.unwrap()];
     assert_eq!(
-        outcomes.iter().filter(|o| matches!(o, SeedOutcome::Seeded(_))).count(),
+        outcomes
+            .iter()
+            .filter(|o| matches!(o, SeedOutcome::Seeded(_)))
+            .count(),
         1
     );
     assert_eq!(accounts_of(db, tenant).await.len(), CHART.len());

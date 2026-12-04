@@ -9,7 +9,10 @@ use zerpto_core::{iam::IamSettings, relay::RelaySettings, settings::CoreSettings
 
 /// The variables `config/production.yaml` requires.
 const VARS: [(&str, &str); 13] = [
-    ("DATABASE_URL", "postgres://user:pass@localhost/zerpto_accounting"),
+    (
+        "DATABASE_URL",
+        "postgres://user:pass@localhost/zerpto_accounting",
+    ),
     ("JWT_SECRET", "test-secret"),
     ("HOST", "https://api.example.com"),
     ("REDIS_URL", "redis://127.0.0.1:6379"),
@@ -68,8 +71,17 @@ fn production_config_is_complete() {
     assert!(settings.events.enabled, "events are on in production");
 
     assert!(config.scheduler.is_some(), "scheduler block");
-    assert_eq!(settings.storage.driver, "r2", "production stores files in R2");
-    let section = |key: &str| config.settings.as_ref().and_then(|all| all.get(key)).cloned();
+    assert_eq!(
+        settings.storage.driver, "r2",
+        "production stores files in R2"
+    );
+    let section = |key: &str| {
+        config
+            .settings
+            .as_ref()
+            .and_then(|all| all.get(key))
+            .cloned()
+    };
     let iam: IamSettings = serde_json::from_value(section("iam").expect("iam block")).unwrap();
     assert_eq!(iam.url, "http://iam:5001");
     let relay: RelaySettings =

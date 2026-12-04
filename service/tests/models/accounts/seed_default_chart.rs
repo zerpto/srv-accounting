@@ -20,7 +20,9 @@ async fn seeds_the_whole_chart_for_the_tenant() {
     let db = &boot.app_context.db;
     let tenant = Uuid::now_v7();
 
-    let outcome = Model::seed_default_chart(db, tenant, "evt-1").await.unwrap();
+    let outcome = Model::seed_default_chart(db, tenant, "evt-1")
+        .await
+        .unwrap();
     assert_eq!(outcome, SeedOutcome::Seeded(CHART.len()));
 
     let rows = accounts_of(db, tenant).await;

@@ -47,6 +47,7 @@ impl Model {
     }
 
     /// The period (a calendar month, named `2026-10`) that `date` falls in.
+    ///
     /// Periods are opened as entries need them, so the first entry of a month
     /// creates its period. Safe to repeat and to call concurrently.
     ///

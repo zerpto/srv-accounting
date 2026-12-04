@@ -32,7 +32,10 @@ use crate::{
 
 /// Reading the journal needs either permission. The keys are the ones the
 /// extension's manifest declares (`../federation/manifest.yaml`).
-const READ: [&str; 2] = ["zerpto.accounting.journal.read", "zerpto.accounting.journal.manage"];
+const READ: [&str; 2] = [
+    "zerpto.accounting.journal.read",
+    "zerpto.accounting.journal.manage",
+];
 /// Posting and reversing entries needs `zerpto.accounting.journal.manage`.
 const MANAGE: [&str; 1] = ["zerpto.accounting.journal.manage"];
 
@@ -84,17 +87,17 @@ async fn find(
 }
 
 /// The stored entry, with its lines, as the API shows it.
-async fn render(
-    ctx: &AppContext,
-    status: StatusCode,
-    entry: journal_entries::Model,
-) -> ApiResult {
+async fn render(ctx: &AppContext, status: StatusCode, entry: journal_entries::Model) -> ApiResult {
     let detail = journal_entries::Model::details(&ctx.db, vec![entry])
         .await?
         .into_iter()
         .next()
         .ok_or_else(|| Problem::not_found("No such journal entry."))?;
-    Ok(json(status, JournalEntry::from(&detail), EmptyMeta::default()))
+    Ok(json(
+        status,
+        JournalEntry::from(&detail),
+        EmptyMeta::default(),
+    ))
 }
 
 /// `GET /v1/gl/journal-entries`: the journal, newest first, with lines.

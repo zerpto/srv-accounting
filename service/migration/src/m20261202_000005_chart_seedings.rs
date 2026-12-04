@@ -4,8 +4,9 @@ use sea_orm_migration::prelude::*;
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-/// One row per tenant whose standard chart of accounts was seeded. It is
-/// written in the same transaction as the seed, and its unique `tenant_id`
+/// One row per tenant whose standard chart of accounts was seeded.
+///
+/// It is written in the same transaction as the seed, and its unique `tenant_id`
 /// makes a replayed or concurrent `extension.enabled` event a no-op, even
 /// after the tenant archived the seeded accounts. `tenant_id` is IAM's
 /// record: a plain UUID. `event_id` is the IAM event that seeded it.

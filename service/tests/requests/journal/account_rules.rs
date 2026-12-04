@@ -46,8 +46,15 @@ async fn entries_need_accounts_that_take_postings() {
         }
 
         // An archived account takes no postings either.
-        let (status, _) =
-            call(&request, "DELETE", &format!("{ACCOUNTS}/{modal}"), token, None, None).await;
+        let (status, _) = call(
+            &request,
+            "DELETE",
+            &format!("{ACCOUNTS}/{modal}"),
+            token,
+            None,
+            None,
+        )
+        .await;
         assert_eq!(status, 204);
         let (status, _) = call(
             &request,

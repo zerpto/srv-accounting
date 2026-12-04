@@ -22,7 +22,10 @@ use crate::{
 
 /// Reading periods needs either permission. The keys are the ones the
 /// extension's manifest declares (`../federation/manifest.yaml`).
-const READ: [&str; 2] = ["zerpto.accounting.periods.read", "zerpto.accounting.periods.manage"];
+const READ: [&str; 2] = [
+    "zerpto.accounting.periods.read",
+    "zerpto.accounting.periods.manage",
+];
 /// Closing a period needs `zerpto.accounting.periods.manage`.
 const MANAGE: [&str; 1] = ["zerpto.accounting.periods.manage"];
 

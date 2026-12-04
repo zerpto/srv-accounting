@@ -18,7 +18,12 @@ async fn post_a_manual_entry_and_read_it_back() {
         let kas = account(&request, token, "1-1000", "asset").await;
         let modal = account(&request, token, "3-1000", "equity").await;
 
-        let entry = post(&request, token, body("2026-10-05", &kas, &modal, "1500000.5")).await;
+        let entry = post(
+            &request,
+            token,
+            body("2026-10-05", &kas, &modal, "1500000.5"),
+        )
+        .await;
         assert!(entry["id"].as_str().unwrap().starts_with("jen-"));
         assert_eq!(entry["number"], "JE-2026-000001");
         assert_eq!(entry["date"], "2026-10-05");
@@ -37,15 +42,33 @@ async fn post_a_manual_entry_and_read_it_back() {
         assert_eq!(second["period_id"], entry["period_id"], "same month");
 
         let id = entry["id"].as_str().unwrap();
-        let (status, got) =
-            call(&request, "GET", &format!("{JOURNAL}/{id}"), token, None, None).await;
+        let (status, got) = call(
+            &request,
+            "GET",
+            &format!("{JOURNAL}/{id}"),
+            token,
+            None,
+            None,
+        )
+        .await;
         assert_eq!(status, 200);
         assert_eq!(got["data"], entry);
         assert_eq!(got["meta"], json!({}));
 
-        for bad in ["jen-00000000-0000-0000-0000-000000000000", "je-1", "nonsense"] {
-            let (status, _) =
-                call(&request, "GET", &format!("{JOURNAL}/{bad}"), token, None, None).await;
+        for bad in [
+            "jen-00000000-0000-0000-0000-000000000000",
+            "je-1",
+            "nonsense",
+        ] {
+            let (status, _) = call(
+                &request,
+                "GET",
+                &format!("{JOURNAL}/{bad}"),
+                token,
+                None,
+                None,
+            )
+            .await;
             assert_eq!(status, 404, "{bad}");
         }
 
@@ -66,8 +89,15 @@ async fn the_same_idempotency_key_posts_one_entry() {
         let kas = account(&request, token, "1-1000", "asset").await;
         let modal = account(&request, token, "3-1000", "equity").await;
         let entry = body("2026-10-05", &kas, &modal, "100");
-        let (_, first) =
-            call(&request, "POST", JOURNAL, token, Some(entry.clone()), Some("k-1")).await;
+        let (_, first) = call(
+            &request,
+            "POST",
+            JOURNAL,
+            token,
+            Some(entry.clone()),
+            Some("k-1"),
+        )
+        .await;
         let (status, again) =
             call(&request, "POST", JOURNAL, token, Some(entry), Some("k-1")).await;
         assert_eq!(status, 201, "{again}");

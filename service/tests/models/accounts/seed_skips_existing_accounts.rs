@@ -33,11 +33,15 @@ async fn a_tenant_with_accounts_keeps_its_own_chart() {
     .unwrap()
     .unwrap();
 
-    let outcome = Model::seed_default_chart(db, tenant, "evt-1").await.unwrap();
+    let outcome = Model::seed_default_chart(db, tenant, "evt-1")
+        .await
+        .unwrap();
     assert_eq!(outcome, SeedOutcome::SkippedExistingAccounts);
     assert_eq!(accounts_of(db, tenant).await.len(), 1);
 
-    let replay = Model::seed_default_chart(db, tenant, "evt-2").await.unwrap();
+    let replay = Model::seed_default_chart(db, tenant, "evt-2")
+        .await
+        .unwrap();
     assert_eq!(replay, SeedOutcome::AlreadySeeded);
     assert_eq!(accounts_of(db, tenant).await.len(), 1);
 }

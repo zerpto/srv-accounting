@@ -20,9 +20,12 @@ fn parse_account_id(value: &str) -> Option<Uuid> {
 }
 
 fn check_account_id(value: &str) -> Result<(), ValidationError> {
-    parse_account_id(value)
-        .map(|_| ())
-        .ok_or_else(|| failure("unknown_account", "A line uses an account that does not exist."))
+    parse_account_id(value).map(|_| ()).ok_or_else(|| {
+        failure(
+            "unknown_account",
+            "A line uses an account that does not exist.",
+        )
+    })
 }
 
 fn check_description(value: &str) -> Result<(), ValidationError> {

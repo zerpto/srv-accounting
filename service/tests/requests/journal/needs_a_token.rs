@@ -16,7 +16,10 @@ async fn every_journal_endpoint_needs_a_token() {
             401
         );
         assert_eq!(request.get(&one).await.status_code(), 401);
-        assert_eq!(request.post(&format!("{one}/reverse")).await.status_code(), 401);
+        assert_eq!(
+            request.post(&format!("{one}/reverse")).await.status_code(),
+            401
+        );
     })
     .await;
 }

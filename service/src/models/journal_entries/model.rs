@@ -13,8 +13,8 @@ use zerpto_core::http::ids::ApiIds;
 use super::{
     cursor::Cursor,
     draft::{Draft, DraftLine},
-    Detail, EntryError, EntryStatus, Filter, InvalidCursor, NewEntry, Page, Posting, Sort,
-    SortKey, MANUAL,
+    Detail, EntryError, EntryStatus, Filter, InvalidCursor, NewEntry, Page, Posting, Sort, SortKey,
+    MANUAL,
 };
 use crate::{
     http::ids::JOURNAL_ENTRY,
@@ -252,9 +252,10 @@ impl Model {
         Ok(Ok(Self::detail(db, entry).await?))
     }
 
-    /// Posts an entry inside the caller's transaction, so a document can be
-    /// posted and booked together: the entry is in `base_currency`, debits
-    /// equal credits, accounts accept postings and the period is open.
+    /// Posts an entry inside the caller's transaction.
+    ///
+    /// A document can be posted and booked together: the entry is in
+    /// `base_currency`, debits equal credits, accounts accept postings and the period is open.
     ///
     /// # Errors
     ///
@@ -278,7 +279,7 @@ impl Model {
         let mut lines = Vec::with_capacity(posting.lines.len());
         let mut checked: HashSet<Uuid> = HashSet::new();
         for line in posting.lines {
-            if !checked.contains(&line.account_id) {
+            if checked.insert(line.account_id) {
                 let Some(account) =
                     accounts::Model::find_in_tenant(txn, tenant_id, line.account_id).await?
                 else {
@@ -287,7 +288,6 @@ impl Model {
                 if !account.is_postable || !account.is_active() {
                     return Ok(Err(EntryError::AccountNotPostable));
                 }
-                checked.insert(line.account_id);
             }
             lines.push(DraftLine {
                 account_id: line.account_id,

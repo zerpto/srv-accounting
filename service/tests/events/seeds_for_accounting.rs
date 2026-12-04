@@ -29,7 +29,10 @@ async fn enabling_accounting_seeds_the_tenants_chart() {
     let tenant = Uuid::now_v7();
     let bystander = Uuid::now_v7();
 
-    ExtensionEnabledHandler.handle(ctx, enabled(tenant, ACCOUNTING)).await.unwrap();
+    ExtensionEnabledHandler
+        .handle(ctx, enabled(tenant, ACCOUNTING))
+        .await
+        .unwrap();
 
     assert_eq!(count(&ctx.db, tenant).await, CHART.len() as u64);
     assert_eq!(count(&ctx.db, bystander).await, 0);

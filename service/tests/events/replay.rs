@@ -17,7 +17,10 @@ async fn a_second_event_is_a_no_op_after_archiving() {
     let tenant = Uuid::now_v7();
 
     let first = enabled(tenant, ACCOUNTING);
-    ExtensionEnabledHandler.handle(ctx, first.clone()).await.unwrap();
+    ExtensionEnabledHandler
+        .handle(ctx, first.clone())
+        .await
+        .unwrap();
     // The same event delivered again.
     ExtensionEnabledHandler.handle(ctx, first).await.unwrap();
 
@@ -28,7 +31,10 @@ async fn a_second_event_is_a_no_op_after_archiving() {
         .await
         .unwrap();
     // Disabled and enabled again: a new event id for the same tenant.
-    ExtensionEnabledHandler.handle(ctx, enabled(tenant, ACCOUNTING)).await.unwrap();
+    ExtensionEnabledHandler
+        .handle(ctx, enabled(tenant, ACCOUNTING))
+        .await
+        .unwrap();
 
     let rows = accounts::Entity::find()
         .filter(accounts::Column::TenantId.eq(tenant))

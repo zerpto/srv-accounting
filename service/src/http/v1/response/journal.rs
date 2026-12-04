@@ -5,10 +5,7 @@ use zerpto_core::{helpers::format_amount, http::ids::ApiIds};
 
 use crate::{
     http::ids::{ACCOUNT, JOURNAL_ENTRY, PERIOD},
-    models::{
-        _entities::journal_lines,
-        journal_entries::Detail,
-    },
+    models::{_entities::journal_lines, journal_entries::Detail},
 };
 
 /// One line of a journal entry; exactly one of `debit` and `credit` is above

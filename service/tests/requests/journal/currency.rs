@@ -43,8 +43,15 @@ async fn a_tenant_iam_does_not_know_is_refused() {
         let _iam =
             AuthorizationStub::with_tenants(&[(user, &["zerpto.accounting.journal.manage"])], &[]);
         let token = token_for(&ctx, user, tenant);
-        let (status, _) =
-            call(&request, "POST", JOURNAL, &token, Some(unposted_entry()), None).await;
+        let (status, _) = call(
+            &request,
+            "POST",
+            JOURNAL,
+            &token,
+            Some(unposted_entry()),
+            None,
+        )
+        .await;
         assert_eq!(status, 403);
     })
     .await;
@@ -58,8 +65,15 @@ async fn an_unreachable_tenants_service_fails_closed() {
         let (user, tenant) = (Uuid::now_v7(), Uuid::now_v7());
         let _iam = AuthorizationStub::start(&[(user, &["zerpto.accounting.journal.manage"])]);
         let token = token_for(&ctx, user, tenant);
-        let (status, _) =
-            call(&request, "POST", JOURNAL, &token, Some(unposted_entry()), None).await;
+        let (status, _) = call(
+            &request,
+            "POST",
+            JOURNAL,
+            &token,
+            Some(unposted_entry()),
+            None,
+        )
+        .await;
         assert_eq!(status, 503);
     })
     .await;
