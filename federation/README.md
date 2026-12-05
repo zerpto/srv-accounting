@@ -66,14 +66,14 @@ enforces access.
 **`web.app` shows it only after the extension is registered and enabled.** The registration steps are
 the same as for the other first-party extensions (see
 [`srv.inventory/federation/README.md`](../../srv.inventory/federation/README.md#how-the-web-app-finds-it)),
-with `manifest_url` `http://localhost:3015/manifest.yaml`.
+with `manifest_url` `http://localhost:4006/manifest.yaml`.
 
 One **Next.js 16** app serves everything on **one port, 3015** (`port` in `extension.json`):
 
 | URL                                         | What                                                |
 | ------------------------------------------- | --------------------------------------------------- |
 | <http://localhost:3015/>                    | Index page listing these URLs                       |
-| <http://localhost:3015/manifest.yaml>       | The extension's manifest                            |
+| <http://localhost:4006/manifest.yaml>       | The extension's manifest                            |
 | <http://localhost:3015/mf/mf-manifest.json> | Module Federation manifest, the manifest's `remote` |
 | `http://localhost:3015/mf/static/...`       | Remote entry, chunks and stylesheets                |
 
@@ -121,7 +121,6 @@ rest is in [`.env.example`](.env.example): `EXTENSION_URL` (public address, defa
 
 ```
 extension.json              key, route, port
-manifest.yaml               manifest template (${route}, ${remote} ...); key written out
 app/, lib/, proxy.ts        index page, manifest route, CORS, public URL
 rsbuild.config.ts           builds remote/ into public/mf/, or the standalone mock host
 remote/Routes.tsx           the exposed module: providers and page switch

@@ -31,7 +31,7 @@ entries (`/v1/gl/journal-entries`) and accounting periods (`/v1/gl/periods`).
 - Ported from the monolith so far: `accounts`, `periods`, `journal_entries` and
   `journal_lines` (models, controllers, migrations). Which other modules belong
   here is not recorded. Ask the user before porting one.
-- Permission keys (declared in `../federation/manifest.yaml`, checked in the
+- Permission keys (declared in `../manifest.yaml`, checked in the
   handlers as `zerpto.accounting.<resource>.<action>`): `accounts`, `journal`
   and `periods`, each with `read` and `manage`.
 - Keep anything that is not accounting out of this repo. Anything every service needs

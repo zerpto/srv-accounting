@@ -1,10 +1,4 @@
 # Commit message rule: Conventional Commits, checked by .githooks/commit-msg.
+# The version is not kept here: scripts/version.py sets it (see README.md).
 [tool.commitizen]
 name = "cz_conventional_commits"
-version = "0.1.0"
-tag_format = "v$version"
-# Kept in step by `cz bump`. service/Cargo.lock is not: refresh it with Cargo afterwards.
-version_files = [
-  "service/Cargo.toml:^version",
-  "federation/package.json:\"version\"",
-]

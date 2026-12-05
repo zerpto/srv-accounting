@@ -31,7 +31,7 @@ use crate::{
 };
 
 /// Reading the journal needs either permission. The keys are the ones the
-/// extension's manifest declares (`../federation/manifest.yaml`).
+/// extension's manifest declares (`../manifest.yaml`).
 const READ: [&str; 2] = [
     "zerpto.accounting.journal.read",
     "zerpto.accounting.journal.manage",
