@@ -35,9 +35,6 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 git config core.hooksPath .githooks
 ```
 
-`cz bump` raises the version in [`.cz.toml`](.cz.toml), `service/Cargo.toml` and `federation/package.json`.
-Refresh `service/Cargo.lock` with Cargo afterwards.
-
 ## Releasing
 
 The repository has one version, in `federation/package.json`, `service/Cargo.toml`, `service/migration/Cargo.toml` and
@@ -46,9 +43,8 @@ them and `python3 scripts/version.py check` fails if they differ.
 
 On GitHub, run the workflow [Set Version](.github/workflows/version.yaml) with the new version: it opens a pull
 request on `main` from `release/v<version>`. Merging it makes [Tag Version](.github/workflows/tag.yaml) push the tag
-`v<version>`, create a draft GitHub release (generated notes; a version such as `0.2.0-rc.1` is marked as a pre-release).
-Publishing the draft starts [release-build.yaml](.github/workflows/release-build.yaml), which builds the optimised image and publishes
-it as `ghcr.io/<owner>/accounting`, tagged with the version, its `major.minor` and `latest`. Running Build Docker Image on a tag, builds it too. The image layers are cached in the registry
+`v<version>`. The tag builds no image; publish a GitHub release for it, which starts
+[release-build.yaml](.github/workflows/release-build.yaml): it builds the optimised image and publishes it as `ghcr.io/<owner>/accounting`, tagged with the version, its `major.minor` and `latest`. Running Build Docker Image on a tag, builds it too. The image layers are cached in the registry
 (`ghcr.io/<owner>/accounting-buildcache:cache`).
 
 It needs the repository secret `REPO_READ_TOKEN` (a token that can read `srv-core`, `contract-proto`, `web-ui` and
