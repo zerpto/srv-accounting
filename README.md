@@ -45,7 +45,7 @@ On GitHub, run the workflow [Set Version](.github/workflows/version.yaml) with t
 request on `main` from `release/v<version>`. Merging it makes [Tag Version](.github/workflows/tag.yaml) push the tag
 `v<version>`. The tag builds no image; publish a GitHub release for it, which starts
 [release-build.yaml](.github/workflows/release-build.yaml): it builds the optimised image and publishes it as `ghcr.io/<owner>/accounting`, tagged with the version, its `major.minor` and `latest`. Running Build Docker Image on a tag, builds it too. The image layers are cached in the registry
-(`ghcr.io/<owner>/accounting-buildcache:cache`).
+(`ghcr.io/<owner>/accounting-buildcache` (one tag per architecture)).
 
 It needs the repository secret `REPO_READ_TOKEN` (a token that can read `srv-core`, `contract-proto`, `web-ui` and
 `web-sdk`), read access to the packages `baseimg-builder` and `baseimg-runtime` (published by `infra.container`), and
