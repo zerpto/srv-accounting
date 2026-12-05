@@ -1,15 +1,18 @@
-# The manifest of the accounting extension. app/manifest.yaml/route.ts serves it at /manifest.yaml
-# after filling the placeholders: route comes from extension.json, version from package.json,
-# remote from EXTENSION_URL, expose and shared from @zerpto/ui. The extension key is written out
-# here and must match `key` in extension.json.
+# The manifest of the accounting extension, the only copy.
+# Served by the backend at GET /manifest.yaml (service/src/http/manifest.rs, which compiles this file
+# in). Only `remote` is filled, when the request is served: with EXTENSION_URL plus
+# /mf/mf-manifest.json. Everything else is written out here. `version` is set by scripts/version.py
+# with the rest of the repository's version, and `expose` and `shared` follow SHARED_DEPENDENCIES in
+# @zerpto/ui (web.ui/src/federation.js).
+# Shape and checks: srv.iam/service/src/extensions/manifest.rs and manifest_check.rs.
 # `accounting` is first-party and not a core extension (`CORE_KEYS` in IAM): it is registered with
 # this address and approved once, and each company can then enable or disable it. Nothing
-# registers it yet.
-# Shape and checks: srv.iam/service/src/extensions/manifest.rs and manifest_check.rs.
+# registers it yet. The menu routes start with `route` in federation/extension.json: keep the two
+# the same.
 key: accounting
 name: Accounting
 description: Chart of accounts, general ledger, journal entries and accounting periods.
-version: "${version}"
+version: "0.1.0"
 core_api: "^1"
 requires:
   services: []
@@ -30,8 +33,8 @@ backend:
 frontend:
   mode: module-federation
   remote: ${remote}
-  expose: ${expose}
-  shared: ${shared}
+  expose: ./Routes
+  shared: {"react": "^19.2.0", "react/jsx-runtime": "^19.2.0", "react/jsx-dev-runtime": "^19.2.0", "react-dom": "^19.2.0", "react-dom/client": "^19.2.0", "@headlessui/react": "^2.2.0", "@zerpto/ui": "^0.1.0"}
   menu:
     - key: journal
       # One of: sales, purchases, inventory, accounting, tax-assets, catalog.
@@ -40,21 +43,21 @@ frontend:
       # An icon name in web.app/src/components/app/menu-icons.ts.
       icon: book-open
       label: { en: Journal entries, id: Jurnal umum }
-      route: ${route}/journal
-      create_route: ${route}/journal/new
+      route: /accounting/journal
+      create_route: /accounting/journal/new
       permission: journal.read
     - key: accounts
       group: accounting
       order: 20
       icon: building-library
       label: { en: Chart of accounts, id: Bagan akun }
-      route: ${route}/accounts
-      create_route: ${route}/accounts/new
+      route: /accounting/accounts
+      create_route: /accounting/accounts/new
       permission: accounts.read
     - key: periods
       group: accounting
       order: 30
       icon: calendar-days
       label: { en: Periods, id: Periode }
-      route: ${route}/periods
+      route: /accounting/periods
       permission: periods.read
