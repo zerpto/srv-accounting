@@ -18,7 +18,7 @@ docker build --secret id=GIT_AUTH_TOKEN -t zerpto/accounting:dev .              
 docker build --secret id=GIT_AUTH_TOKEN --build-arg PRODUCTION=true -t zerpto/accounting:<version> .  # release
 ```
 
-Default ports: `4006` (HTTP), `5006` (gRPC), `3015` (frontend); change them at run time with `PORT`, `GRPC_PORT`
+Default ports in the image: `80` (HTTP), `50051` (gRPC), `3030` (frontend); change them at run time with `PORT`, `GRPC_PORT`
 and `FRONTEND_PORT`. The [Dockerfile](Dockerfile), [docker/](docker) and
 [Dockerfile.dockerignore](Dockerfile.dockerignore) are the same in every service except the values under "The
 service" at the top of the Dockerfile.
