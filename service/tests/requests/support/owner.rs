@@ -7,7 +7,7 @@ use super::{token_for, AuthorizationStub};
 /// accounting permission, while the IAM stand-in is alive.
 pub struct Owner {
     pub token: String,
-    pub tenant: Uuid,
+    // pub tenant: Uuid,
     _authorization: AuthorizationStub,
 }
 
@@ -30,7 +30,7 @@ impl Owner {
         );
         Self {
             token: token_for(ctx, user, tenant),
-            tenant,
+            // tenant,
             _authorization: authorization,
         }
     }
