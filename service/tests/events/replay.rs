@@ -1,4 +1,4 @@
-use loco_rs::{prelude::*, testing::prelude::*};
+use loco_rs::prelude::*;
 use sea_orm::sea_query::Expr;
 use serial_test::serial;
 use uuid::Uuid;
