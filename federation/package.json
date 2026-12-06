@@ -1,6 +1,6 @@
 {
   "name": "extension-accounting",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Federated frontend of the Zerpto accounting service: a Next.js app serving a remote for web.app",
   "type": "module",

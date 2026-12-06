@@ -2829,7 +2829,7 @@ dependencies = [
 
 [[package]]
 name = "migration"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "loco-rs",
  "sea-orm-migration",
@@ -6720,7 +6720,7 @@ dependencies = [
 
 [[package]]
 name = "zerpto-accounting"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "axum",
