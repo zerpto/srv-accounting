@@ -2,7 +2,7 @@ use axum::middleware::from_fn;
 use loco_rs::prelude::*;
 use zerpto_core::http::problem::with_request_id;
 
-use super::controllers::{accounts, journal, periods};
+use super::controllers::{accounts, cash_accounts, journal, periods};
 
 /// Every `/v1` route group of this service.
 ///
@@ -22,6 +22,13 @@ pub fn routes() -> Vec<Routes> {
             .add("/{id}", get(accounts::show))
             .add("/{id}", patch(accounts::update))
             .add("/{id}", delete(accounts::archive))
+            .layer(from_fn(with_request_id)),
+        Routes::new()
+            .prefix("/v1/cash/accounts")
+            .add("/", get(cash_accounts::list))
+            .add("/", post(cash_accounts::create))
+            .add("/{id}", get(cash_accounts::show))
+            .add("/{id}", patch(cash_accounts::update))
             .layer(from_fn(with_request_id)),
         Routes::new()
             .prefix("/v1/gl/journal-entries")

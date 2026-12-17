@@ -1,7 +1,7 @@
 # Agent guide: accounting frontend
 
 The federated web frontend of the accounting service, loaded by `web.app`. Today it has the journal
-entry, accounting period and chart of accounts screens and a placeholder overview. Read
+entry, accounting period, chart of accounts and cash account screens and a placeholder overview. Read
 [README.md](README.md) (commands, layout, API calls) and [`web.ui/README.md`](../../web.ui/README.md)
 (the host and extension contract) first.
 
@@ -13,8 +13,8 @@ entry, accounting period and chart of accounts screens and a placeholder overvie
 - This Next.js version differs from what you may remember: read the matching guide in
   `node_modules/next/dist/docs/` before writing Next.js code.
 - pnpm only: no `npm`, `npx` or `yarn`, no `package-lock.json` or `yarn.lock`.
-- Screens cover this service's data only (accounts, journal entries, periods; later expenses, income,
-  cash, reports). Anything else is undecided: ask first. Shared components belong in `web.ui`, never
+- Screens cover this service's data only (accounts, journal entries, periods, cash accounts; later
+  expenses, income, reports). Anything else is undecided: ask first. Shared components belong in `web.ui`, never
   copied here.
 - `public/mf/` and `dist-standalone/` are generated. Never edit or commit them.
 - Don't add `pages/`, `src/pages/` or `src/app/` directories at the project root (Next.js would
@@ -28,7 +28,7 @@ entry, accounting period and chart of accounts screens and a placeholder overvie
 - `accounting` is a first-party extension, not a core one: it is registered in IAM and each company
   can enable or disable it. Nothing registers it yet. `../manifest.yaml` (served by the backend) is its only copy. Do not
   change IAM from this repository; report it.
-- The manifest declares six `zerpto.accounting.*` permissions and three menu entries, and no events. A
+- The manifest declares eight `zerpto.accounting.*` permissions and four menu entries, and no events. A
   new permission goes in `../manifest.yaml` and `remote/permissions.ts`, never in Rust or in IAM. Adding
   events or menu entries is a decision to ask about. Permission keys are
   `accounting.{resource}.{action}`, menu keys `accounting.{name}`. The manifest must pass

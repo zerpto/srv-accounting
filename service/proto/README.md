@@ -4,10 +4,13 @@ No `.proto` file lives here. The gRPC contracts are in the `contract.proto` repo
 (sibling directory `../../contract.proto`) and are used through the `zerpto-proto`
 crate. This service owns `zerpto.accounting.v1`:
 
-- `proto/zerpto/accounting/v1/accounts.proto`: `Accounts/BatchGetAccounts`
+- `proto/zerpto/accounting/v1/accounts.proto`: `Accounts/BatchGetAccounts`,
+  `Accounts/GetControlAccounts`
 - `proto/zerpto/accounting/v1/periods.proto`: `Periods/GetPeriodForDate`
+- `proto/zerpto/accounting/v1/cash_accounts.proto`:
+  `CashAccounts/BatchGetCashAccounts` (`src/grpc/cash_accounts.rs`)
 
-Neither is served yet. The health service comes from `zerpto-core`
+`Accounts` (`src/grpc/accounts.rs`) and `Periods` (`src/grpc/periods.rs`) are served. The health service comes from `zerpto-core`
 (`zerpto_core::grpc`), and IAM's authorization call is used through
 `zerpto_core::iam`.
 

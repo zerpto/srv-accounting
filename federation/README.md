@@ -4,22 +4,26 @@ The pluggable frontend of the accounting service: an extension for the web app (
 run time. The theme and components come from [`@zerpto/ui`](../../web.ui). The backend is in
 [`../service`](../service).
 
-It has the journal entry, accounting period and chart of accounts screens and a placeholder
-overview page, in English and Bahasa Indonesia. The manifest declares six `accounting.*` permissions and
-three menu entries in the Accounting group: **Journal entries**, **Chart of accounts** and **Accounting
-periods**. Expenses, income, cash, credit cards, bank reconciliation, fixed assets and reports have no
-screens yet.
+It has the journal entry, accounting period, chart of accounts and cash account screens and a
+placeholder overview page, in English and Bahasa Indonesia. The manifest declares eight `accounting.*`
+permissions and four menu entries in the Accounting group: **Journal entries**, **Cash accounts**,
+**Chart of accounts** and **Periods**. Expenses, income, credit cards, bank reconciliation, fixed assets
+and reports have no screens yet.
 
-| Path                             | Screen                                                                                         | Permission to show it                        |
-| -------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `/accounting`                    | Overview (placeholder, links to what the user may open)                                        | none                                         |
-| `/accounting/journal`            | Journal entries, newest first, cursor "load more"; filters (source, account, dates) in the URL | `zerpto.accounting.journal.read`             |
-| `/accounting/journal/{id}`       | One entry with its lines; reverse a posted manual entry                                        | `journal.read` (`journal.manage` to reverse) |
-| `/accounting/journal/new`        | Post a manual entry: balanced debit and credit lines                                           | `zerpto.accounting.journal.manage`           |
-| `/accounting/accounts`           | Chart of accounts as a tree; filter, search, archive                                           | `zerpto.accounting.accounts.read`            |
-| `/accounting/accounts/new`       | New account                                                                                    | `zerpto.accounting.accounts.manage`          |
-| `/accounting/accounts/{id}/edit` | Edit an account (code and type are fixed)                                                      | `zerpto.accounting.accounts.manage`          |
-| `/accounting/periods`            | Accounting periods; close an open one after confirming                                         | `periods.read` (`periods.manage` to close)   |
+| Path                                  | Screen                                                                                         | Permission to show it                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `/accounting`                         | Overview (placeholder, links to what the user may open)                                        | none                                         |
+| `/accounting/journal`                 | Journal entries, newest first, cursor "load more"; filters (source, account, dates) in the URL | `zerpto.accounting.journal.read`             |
+| `/accounting/journal/{id}`            | One entry with its lines; reverse a posted manual entry                                        | `journal.read` (`journal.manage` to reverse) |
+| `/accounting/journal/new`             | Post a manual entry: balanced debit and credit lines                                           | `zerpto.accounting.journal.manage`           |
+| `/accounting/accounts`                | Chart of accounts as a tree; filter, search, archive                                           | `zerpto.accounting.accounts.read`            |
+| `/accounting/accounts/new`            | New account                                                                                    | `zerpto.accounting.accounts.manage`          |
+| `/accounting/accounts/{id}/edit`      | Edit an account (code and type are fixed)                                                      | `zerpto.accounting.accounts.manage`          |
+| `/accounting/periods`                 | Accounting periods; close an open one after confirming                                         | `periods.read` (`periods.manage` to close)   |
+| `/accounting/cash-accounts`           | Cash accounts with totals per kind; search, filter and sort                                    | `cash.read` (`cash.manage` to change)        |
+| `/accounting/cash-accounts/new`       | New cash account, linked to an asset account                                                   | `zerpto.accounting.cash.manage`              |
+| `/accounting/cash-accounts/{id}`      | One account: balance, this month's movements; archive or restore                               | `cash.read` (`journal.read` for movements)   |
+| `/accounting/cash-accounts/{id}/edit` | Name, bank name and number (kind, ledger account and currency fixed)                           | `zerpto.accounting.cash.manage`              |
 
 Behavior worth knowing:
 
@@ -33,33 +37,46 @@ Behavior worth knowing:
 - `Idempotency-Key` is sent on creating accounts and entries and on reversing; a key is replaced after
   a 4xx answer.
 - Closing a period is permanent and must go in order (`previous_period_open`).
+- The cash account list loads every page, then adds up, filters, searches and sorts in the browser. The
+  cards add the active accounts in the base currency.
+- A cash account's movements are this month's journal lines on its ledger account; the running balance
+  is worked out backwards from the current balance. Without `journal.read` they are left out.
+- The API sends no error code, so a refused new cash account is told apart by status and message
+  (`cashAccountRefusal` in `remote/lib/cash-account-form-values.ts`). `currency` is never sent.
+- `Idempotency-Key` is also sent on creating a cash account.
+- The cash account pages use the document kit (`DocumentPage`, `HeroNameField`, `DocBody`, `RichPicker`...). The
+  banks the picker offers are in `remote/lib/banks.ts`; the picked name, or a typed one, is saved as `bank_name`.
 
 ## API calls
 
-All through the host's `apiFetch`, with `@zerpto/sdk` (`AccountsApi`, `JournalApi`, `GeneralLedgerApi`, and IAM's `TenantsApi`).
+All through the host's `apiFetch`, with `@zerpto/sdk` (`AccountsApi`, `CashAccountApi`, `JournalApi`, `GeneralLedgerApi`, and IAM's `TenantsApi`).
 The spec is `contract.openapi/specs/services/accounting.yaml`.
 
-| Call                                       | Used for                                                                            |
-| ------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `GET /v1/accounting/accounts`              | The tree, the account picker of entry lines and filters, the parent picker          |
-| `POST /v1/accounting/accounts`             | New account                                                                         |
-| `GET /v1/accounting/accounts/{id}`         | Edit form                                                                           |
-| `PATCH /v1/accounting/accounts/{id}`       | Save an account (only changed fields)                                               |
-| `DELETE /v1/accounting/accounts/{id}`      | Archive                                                                             |
-| `GET /v1/gl/journal-entries`               | The journal (cursor)                                                                |
-| `POST /v1/gl/journal-entries`              | Post a manual entry                                                                 |
-| `GET /v1/gl/journal-entries/{id}`          | Entry detail                                                                        |
-| `POST /v1/gl/journal-entries/{id}/reverse` | Reverse an entry                                                                    |
-| `GET /v1/iam/tenant`                       | The tenant's base currency (IAM, `TenantsApi`): the entry form's read-only currency |
-| `GET /v1/gl/periods`                       | The periods                                                                         |
-| `POST /v1/gl/periods/{id}/close`           | Close a period                                                                      |
+| Call                                       | Used for                                                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `GET /v1/accounting/accounts`              | The tree, the account picker of entry lines and filters, the parent and ledger pickers               |
+| `POST /v1/accounting/accounts`             | New account                                                                                          |
+| `GET /v1/accounting/accounts/{id}`         | Edit form                                                                                            |
+| `PATCH /v1/accounting/accounts/{id}`       | Save an account (only changed fields)                                                                |
+| `DELETE /v1/accounting/accounts/{id}`      | Archive                                                                                              |
+| `GET /v1/gl/journal-entries`               | The journal (cursor); a cash account's movements (`account_id`, this month)                          |
+| `POST /v1/gl/journal-entries`              | Post a manual entry                                                                                  |
+| `GET /v1/gl/journal-entries/{id}`          | Entry detail                                                                                         |
+| `POST /v1/gl/journal-entries/{id}/reverse` | Reverse an entry                                                                                     |
+| `GET /v1/iam/tenant`                       | The tenant's base currency (IAM, `TenantsApi`): the entry form's read-only currency, the cash totals |
+| `GET /v1/gl/periods`                       | The periods                                                                                          |
+| `POST /v1/gl/periods/{id}/close`           | Close a period                                                                                       |
+| `GET /v1/cash/accounts`                    | The list and its totals; which ledger accounts are already linked                                    |
+| `POST /v1/cash/accounts`                   | New cash account                                                                                     |
+| `GET /v1/cash/accounts/{id}`               | Detail and edit form                                                                                 |
+| `PATCH /v1/cash/accounts/{id}`             | Save (only changed fields), archive and restore (`status`)                                           |
 
 Apart from `GET /v1/iam/tenant` (base currency), this extension calls only this service's own API. Entries are posted in the base currency; the service answers `currency_mismatch` (422) otherwise. The form cannot post while the tenant cannot be read.
 
 ## Permissions
 
-The OpenAPI spec names no permission keys yet, so the six keys in `manifest.yaml` are this extension's
-proposal: `accounts.read|manage`, `journal.read|manage`, `periods.read|manage`. They must be matched
+The OpenAPI spec names no permission keys yet, so the eight keys in `manifest.yaml` are this extension's
+proposal: `accounts.read|manage`, `journal.read|manage`, `periods.read|manage`, `cash.read|manage`. They must be matched
 by the backend. `.manage` implies read in the UI. Permissions only hide controls; the service
 enforces access.
 
@@ -84,8 +101,10 @@ libraries, CSS scoping) is defined in `web.ui`: read [its README](../../web.ui/R
 
 ## Set up and run
 
-Needs Node 22.12 or later and pnpm. `@zerpto/ui` and `@zerpto/sdk` are downloaded from GitHub by
-`pnpm install`.
+Needs Node 22.12 or later and pnpm. `@zerpto/sdk` is downloaded from GitHub by `pnpm install`.
+`@zerpto/ui` is linked from the sibling folder (`link:../../web.ui` in `package.json`), because the document kit is
+not in a released tag yet, so check `web.ui` out beside this repository and run `pnpm install` there too. The root
+[README](../README.md#docker) says how the image gets it.
 
 ```bash
 pnpm install
@@ -107,7 +126,7 @@ The remote is always a production build; after a change under `remote/`, reload 
 app (use the standalone run for hot reload). The servers share the port, so run one at a time.
 
 The standalone mock host (`remote/standalone/`) passes every permission and keeps accounts, journal
-entries and periods in memory (`mock-api.ts`, `404` for everything else). Never deploy
+entries, periods and cash accounts in memory (`mock-api.ts`, `404` for everything else). Never deploy
 `dist-standalone/` for the web app.
 
 ## Settings
@@ -125,8 +144,8 @@ app/, lib/, proxy.ts        index page, manifest route, CORS, public URL
 rsbuild.config.ts           builds remote/ into public/mf/, or the standalone mock host
 remote/Routes.tsx           the exposed module: providers and page switch
 remote/api/                 SDK clients over apiFetch, queries, errors
-remote/components/          parts of the screens (accounts, journal, periods)
-remote/lib/                 decimal, format, form-value and tree helpers
+remote/components/          parts of the screens (accounts, cash accounts, journal, periods)
+remote/lib/                 decimal, format, form-value, cash-movement and tree helpers
 remote/router.ts            app paths and path matching
 remote/messages.ts          every text, en and id
 remote/permissions.ts       the permission keys of the manifest

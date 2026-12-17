@@ -1,13 +1,15 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { JournalEntry, JournalEntryInput } from "@zerpto/sdk";
 import { useMemo } from "react";
 import { useApiQuery } from "./query";
-import { callApi, queryApi } from "./result";
+import { callApi, queryApi, type ActionError } from "./result";
 import { sdk } from "./sdk";
 
 export const JOURNAL_ENTRIES = "/v1/gl/journal-entries";
 
 const LIMIT = 50;
+/** The API's largest page. */
+const MAX_LIMIT = 100;
 
 export type JournalFilters = {
   source?: JournalEntry["source"];
@@ -53,6 +55,41 @@ export function useJournalList(filters: JournalFilters) {
   const pages = query.data?.pages;
   const rows = useMemo<JournalEntry[]>(() => pages?.flatMap((page) => page.data) ?? [], [pages]);
   return { ...query, rows };
+}
+
+/**
+ * GET /v1/gl/journal-entries of one ledger account between two days (`YYYY-MM-DD`), every cursor
+ * page: the movements of a cash account. Idle without an account.
+ */
+export function useAccountEntries(accountId: string | undefined, dateFrom: string, dateTo: string) {
+  return useQuery<JournalEntry[], ActionError>({
+    queryKey: ["get", JOURNAL_ENTRIES, { accountId, dateFrom, dateTo }, "all"],
+    enabled: Boolean(accountId),
+    // Read beside the account's balance, which the running balance is worked out from.
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      const rows: JournalEntry[] = [];
+      let cursor: string | undefined;
+      do {
+        const result = await queryApi(() =>
+          sdk.journal.listJournalEntries(
+            {
+              limit: MAX_LIMIT,
+              cursor,
+              accountId,
+              dateFrom: dayFromString(dateFrom),
+              dateTo: dayFromString(dateTo),
+            },
+            { signal },
+          ),
+        );
+        rows.push(...result.data);
+        const { pagination } = result;
+        cursor = pagination?.hasMore ? (pagination.nextCursor ?? undefined) : undefined;
+      } while (cursor);
+      return rows;
+    },
+  });
 }
 
 /** GET /v1/gl/journal-entries/{id}; idle without an id. */

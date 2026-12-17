@@ -11,7 +11,8 @@ user where it is. Never write an absolute path from your machine into a committe
 service** of Zerpto. It started as a copy of the Zerpto microservice template
 (`srv.template`); it keeps those building blocks and adds the accounting domain
 code. Built so far: the chart of accounts (`/v1/accounting/accounts`), journal
-entries (`/v1/gl/journal-entries`) and accounting periods (`/v1/gl/periods`).
+entries (`/v1/gl/journal-entries`), accounting periods (`/v1/gl/periods`) and
+cash accounts (`/v1/cash/accounts`, gRPC `CashAccounts`).
 
 - Language: **Rust**. Framework: **[Loco](https://loco.rs)** ("Rails for Rust").
 - Crate `zerpto_accounting`, binary `accounting`, service name `accounting`
@@ -25,15 +26,16 @@ entries (`/v1/gl/journal-entries`) and accounting periods (`/v1/gl/periods`).
 - REST contract: `../../contract.openapi/specs/services/accounting.yaml` (source of truth;
   change the spec first, then the code).
 - gRPC contract this service serves: `proto/zerpto/accounting/v1/` in
-  `contract.proto` (`accounts.proto`, `periods.proto`). Not served yet. It calls
+  `contract.proto` (`accounts.proto`: `BatchGetAccounts`, `GetControlAccounts`;
+  `periods.proto`), both served (`src/grpc/accounts.rs`, `src/grpc/periods.rs`). It calls
   IAM's `Tenants/GetTenant` for the tenant's base currency
   (`src/grpc/tenants.rs`, through `zerpto-proto`, feature `iam`).
 - Ported from the monolith so far: `accounts`, `periods`, `journal_entries` and
-  `journal_lines` (models, controllers, migrations). Which other modules belong
+  `journal_lines` and `cash_accounts` (models, controllers, migrations). Which other modules belong
   here is not recorded. Ask the user before porting one.
 - Permission keys (declared in `../manifest.yaml`, checked in the
-  handlers as `zerpto.accounting.<resource>.<action>`): `accounts`, `journal`
-  and `periods`, each with `read` and `manage`.
+  handlers as `zerpto.accounting.<resource>.<action>`): `accounts`, `journal`,
+  `periods` and `cash`, each with `read` and `manage`.
 - Keep anything that is not accounting out of this repo. Anything every service needs
   belongs in `zerpto-core`.
 
@@ -43,7 +45,7 @@ Everything every service needs lives in a separate repo/crate,
 **`zerpto-core`** (sibling directory `../../srv.core`), not in this service. A
 service depends on it by git tag and updates by bumping the tag
 (`[workspace.dependencies]` in `Cargo.toml`; today it is a `path` dependency for
-local development). One crate with feature flags: `events`, `storage`, `iam`,
+local development). One crate with feature flags: `events`, `iam`,
 `relay` (HTTP, validation, gRPC health, settings and Sentry are always on).
 This service enables all four; drop a flag it turns out not to need.
 
@@ -51,7 +53,7 @@ This service enables all four; drop a flag it turns out not to need.
   idempotency, filters, money, `Nullable`, `CurrentSession`),
   the IAM authorization client, the health service and proto,
   events (outbox, relay, consumer, cleanup task and the outbox migration),
-  storage (backend, sniffing, uploads, signed links), relay, settings
+  relay, settings
   (`CoreSettings`), and the Sentry, SQL-report and events initializers.
 - **In a service:** its `/v1` controllers, requests and responses, models and
   migrations, own gRPC services, event subscriptions, workers,
@@ -206,21 +208,10 @@ re-implement them per service.
 - The IAM service implements the server side from `zerpto-proto`. Keep the hot path
   cheap there (indexed lookups); it is called on every request of every service.
 
-### Storage (files)
-- `ctx.storage` is built in `App::after_context` from `settings.storage`
-  (`local` in development, Cloudflare R2 in production).
-- `storage/sniff/`: decide a file's type from its bytes, never from the
-  client's claim (`Sniffed::check_attachment`, `Sniffed::document`,
-  `Sniffed::evidence`) and enforce size limits. `storage/files.rs`: `Files`
-  (`store` as `<folder>/<tenant uuid>/<file uuid>.<ext>`, `read`, `remove`);
-  `helpers::clean_filename`.
-- `storage/uploads.rs`: `MultipartFiles` reads multipart files and
-  `FileError::problem()` maps refusals to `422 unsupported_file_type` /
-  `file_too_large`. `storage/file_links.rs`: `FileLinks`, signed,
-  15-minute download links that need no sign-in, scoped by `purpose`; set
-  `API_URL` in production so the links name the public address.
-- Each service keeps its own file table (id UUIDv7, tenant, path, name, type,
-  size); the bytes go through this module.
+### Files
+- This service stores no files and has no object storage. Only the relay
+  service talks to the outside world (R2 included), so a feature that needs
+  files goes through relay: agree its contract in `contract.proto` first.
 
 ### Relay messages (queue job to the relay service)
 - A service never sends email/WhatsApp itself. After its transaction commits it
@@ -362,7 +353,7 @@ Only include a directory when the service uses it.
   account, `trf` / `trfa` cash transfer and its attachment, `cc` credit card,
   `ccp` credit card payment, `bst` / `bsl` bank statement and line, `brc` bank
   reconciliation, `acat` asset category, `ast` asset, `dpr` depreciation run.
-  `acc`, `per` and `jen` are in use (`src/http/ids.rs`; the monolith's `jen` was
+  `acc`, `per`, `jen` and `cash` are in use (`src/http/ids.rs`; the monolith's `jen` was
   chosen over the `je-` of some spec examples). Still to settle before coding
   the rest: `trf` is also the stock transfer prefix (the monolith uses `ctf`
   for cash transfers).

@@ -20,6 +20,8 @@ impl Owner {
                 &[
                     "zerpto.accounting.accounts.read",
                     "zerpto.accounting.accounts.manage",
+                    "zerpto.accounting.cash.read",
+                    "zerpto.accounting.cash.manage",
                     "zerpto.accounting.journal.read",
                     "zerpto.accounting.journal.manage",
                     "zerpto.accounting.periods.read",

@@ -14,6 +14,7 @@ mod page;
 mod posting;
 mod sort;
 mod sort_key;
+mod source_entries;
 mod sources;
 
 pub use detail::Detail;
@@ -26,6 +27,7 @@ pub use page::{InvalidCursor, Page};
 pub use posting::Posting;
 pub use sort::Sort;
 pub use sort_key::SortKey;
+pub use source_entries::{SourcePost, SourceReversal};
 pub use sources::{MANUAL, SOURCES};
 
 pub use super::_entities::journal_entries::{ActiveModel, Column, Entity, Model};

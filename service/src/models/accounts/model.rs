@@ -44,6 +44,51 @@ impl Model {
         self.status == AccountStatus::Active.as_str()
     }
 
+    /// Whether journal lines can be booked to the account: it is active and
+    /// not a grouping (header) account. The one rule posting and the gRPC
+    /// `Accounts` service share.
+    #[must_use]
+    pub fn accepts_postings(&self) -> bool {
+        self.is_postable && self.is_active()
+    }
+
+    /// The tenant's accounts among `ids`, archived ones included; ids the
+    /// tenant does not have are left out.
+    ///
+    /// # Errors
+    ///
+    /// When the query fails.
+    pub async fn find_many_in_tenant<C: ConnectionTrait>(
+        db: &C,
+        tenant_id: Uuid,
+        ids: Vec<Uuid>,
+    ) -> ModelResult<Vec<Self>> {
+        Ok(Entity::find()
+            .filter(Column::TenantId.eq(tenant_id))
+            .filter(Column::Id.is_in(ids))
+            .all(db)
+            .await?)
+    }
+
+    /// The tenant's accounts whose code is among `codes`, archived ones
+    /// included; codes the tenant does not use are left out. A code is unique
+    /// within a tenant, so each code matches at most one account.
+    ///
+    /// # Errors
+    ///
+    /// When the query fails.
+    pub async fn find_by_codes_in_tenant<C: ConnectionTrait>(
+        db: &C,
+        tenant_id: Uuid,
+        codes: &[&str],
+    ) -> ModelResult<Vec<Self>> {
+        Ok(Entity::find()
+            .filter(Column::TenantId.eq(tenant_id))
+            .filter(Column::Code.is_in(codes.iter().copied()))
+            .all(db)
+            .await?)
+    }
+
     /// The tenant's account with this `id`, archived or not.
     ///
     /// # Errors

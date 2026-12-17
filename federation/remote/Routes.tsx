@@ -8,6 +8,9 @@ import { HostProvider } from "./host";
 import { messages } from "./messages";
 import { AccountFormPage } from "./pages/account-form-page";
 import { AccountsPage } from "./pages/accounts-page";
+import { CashAccountFormPage } from "./pages/cash-account-form-page";
+import { CashAccountPage } from "./pages/cash-account-page";
+import { CashAccountsPage } from "./pages/cash-accounts-page";
 import { JournalEntryFormPage } from "./pages/journal-entry-form-page";
 import { JournalEntryPage } from "./pages/journal-entry-page";
 import { JournalPage } from "./pages/journal-page";
@@ -69,6 +72,14 @@ function Screen(props: PageProps) {
       return <AccountFormPage key={route.accountId} accountId={route.accountId} />;
     case "periods":
       return <PeriodsPage />;
+    case "cash-accounts":
+      return <CashAccountsPage />;
+    case "new-cash-account":
+      return <CashAccountFormPage key="new-cash-account" />;
+    case "cash-account":
+      return <CashAccountPage key={route.cashAccountId} cashAccountId={route.cashAccountId} />;
+    case "edit-cash-account":
+      return <CashAccountFormPage key={route.cashAccountId} cashAccountId={route.cashAccountId} />;
     default:
       return (
         <PageContainer>
@@ -87,10 +98,10 @@ export default function Routes(props: ExtensionRoutesProps) {
   const [queryClient] = useState(createQueryClient);
   const dark = useDarkMode();
   const t = messages[props.locale];
-  const { path, search, locale, permissions, navigate, Link } = props;
+  const { path, search, locale, permissions, navigate, Link, setBreadcrumbs } = props;
 
   return (
-    <HostProvider value={{ path, search, locale, permissions, navigate, Link, t }}>
+    <HostProvider value={{ path, search, locale, permissions, navigate, Link, setBreadcrumbs, t }}>
       <QueryClientProvider client={queryClient}>
         <Screen {...props} t={t} />
         <Toaster position="top-center" richColors closeButton theme={dark ? "dark" : "light"} />

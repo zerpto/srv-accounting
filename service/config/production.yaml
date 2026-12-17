@@ -8,8 +8,7 @@
 #
 # The variables this file requires:
 #   DATABASE_URL, JWT_SECRET, HOST, API_URL, WEB_APP_URL, REDIS_URL, NATS_URL,
-#   IAM_GRPC_URL, RELAY_REDIS_URL, R2_BUCKET, R2_ENDPOINT,
-#   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
+#   IAM_GRPC_URL, RELAY_REDIS_URL.
 
 
 # Application logging configuration
@@ -154,13 +153,6 @@ settings:
   sentry:
     dsn: "<%= get_env(name="SENTRY_DSN", default="") %>"
     traces_sample_rate: <%= get_env(name="SENTRY_TRACES_SAMPLE_RATE", default="0.0") %>
-  # Uploaded files, in Cloudflare R2.
-  storage:
-    driver: r2
-    r2_bucket: <%= get_env(name="R2_BUCKET") %>
-    r2_endpoint: <%= get_env(name="R2_ENDPOINT") %>
-    r2_access_key_id: <%= get_env(name="R2_ACCESS_KEY_ID") %>
-    r2_secret_access_key: <%= get_env(name="R2_SECRET_ACCESS_KEY") %>
   # The address clients reach this service at, for file download links.
   api_url: <%= get_env(name="API_URL") %>
   # The relay service's Redis queue.

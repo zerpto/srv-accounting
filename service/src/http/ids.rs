@@ -9,6 +9,8 @@
 pub const TENANT: &str = "ten";
 /// An account of the chart of accounts.
 pub const ACCOUNT: &str = "acc";
+/// A cash account (bank account, e-wallet or cash box).
+pub const CASH_ACCOUNT: &str = "cash";
 /// An accounting period.
 pub const PERIOD: &str = "per";
 /// A journal entry (the monolith's prefix; some spec examples still say `je-`).

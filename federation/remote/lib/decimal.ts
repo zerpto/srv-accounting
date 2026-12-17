@@ -15,12 +15,17 @@ export function isAmount(value: string) {
   return new RegExp(`^\\d+(\\.\\d{1,${SCALE}})?$`).test(normalizeDecimal(value));
 }
 
-/** The amount as a scaled integer; blank is zero. Call it on values `isAmount` accepted. */
+/**
+ * The amount as a scaled integer; blank is zero. Call it on values `isAmount` accepted, or on the
+ * API's own decimals, which may be negative (an overdrawn balance).
+ */
 export function toUnits(value: string): bigint {
   const text = normalizeDecimal(value);
   if (!text) return 0n;
-  const [whole = "0", fraction = ""] = text.split(".");
-  return BigInt(whole) * FACTOR + BigInt(fraction.padEnd(SCALE, "0"));
+  const negative = text.startsWith("-");
+  const [whole = "0", fraction = ""] = (negative ? text.slice(1) : text).split(".");
+  const units = BigInt(whole) * FACTOR + BigInt(fraction.padEnd(SCALE, "0"));
+  return negative ? -units : units;
 }
 
 /** A scaled integer as the API takes it: at least two decimals, "1500" is "1500.00". */

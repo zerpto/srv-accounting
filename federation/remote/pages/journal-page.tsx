@@ -16,6 +16,7 @@ import {
 import { useMemo } from "react";
 import { useAccounts } from "../api/accounts";
 import { type JournalFilters, useJournalList } from "../api/journal";
+import { usePeriodList } from "../api/periods";
 import { EntrySourceBadge, EntryStatusBadge } from "../components/journal/badges";
 import { useHost } from "../host";
 import { fromUnits, toUnits } from "../lib/decimal";
@@ -46,15 +47,16 @@ const SOURCES = [
   "tax_withholding",
 ] as const satisfies readonly JournalEntry["source"][];
 
-const FILTER_KEYS = ["source", "account", "from", "to"] as const;
+const FILTER_KEYS = ["source", "account", "period", "from", "to"] as const;
 
-/** The filters live in the URL (`?source=&account=&from=&to=`), so a filtered list can be linked. */
+/** The filters live in the URL (`?source=&account=&period=&from=&to=`), so a filtered list can be linked. */
 function useFilters() {
   const { path, search, navigate } = useHost();
   const params = new URLSearchParams(search);
   const filters: JournalFilters = {
     source: SOURCES.find((source) => source === params.get("source")),
     accountId: params.get("account") || undefined,
+    periodId: params.get("period") || undefined,
     dateFrom: params.get("from") || undefined,
     dateTo: params.get("to") || undefined,
   };
@@ -76,6 +78,7 @@ export function JournalPage() {
   const { filters, set } = useFilters();
   const list = useJournalList(filters);
   const accounts = useAccounts();
+  const periods = usePeriodList();
   const formatDate = useFormatDate();
   const formatAmount = useFormatAmount();
 
@@ -187,6 +190,18 @@ export function JournalPage() {
                         ? { label: t.allAccounts, onClick: () => set("account", "") }
                         : undefined
                     }
+                  />
+                </div>
+                <div className="w-44">
+                  <SelectField<string>
+                    label={t.period}
+                    size="sm"
+                    value={filters.periodId ?? ""}
+                    onChange={(value) => set("period", value)}
+                    options={[
+                      { value: "", label: t.allPeriods },
+                      ...periods.rows.map((period) => ({ value: period.id, label: period.name })),
+                    ]}
                   />
                 </div>
                 <div className="w-40">
