@@ -1,4 +1,4 @@
-use loco_rs::{prelude::*, testing::prelude::*};
+use loco_rs::prelude::*;
 use serde_json::json;
 use serial_test::serial;
 use uuid::Uuid;
