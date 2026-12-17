@@ -16,10 +16,13 @@ default-run = "accounting"
 # The path form is for developing core and a service side by side.
 zerpto-core = { git = "https://github.com/zerpto/srv-core", tag = "v0.1.1" }
 
-# The gRPC contracts between services, generated from `contract.proto`. The same
-# tag as zerpto-core uses, so one copy is compiled. `iam`: the tenant settings
-# (base currency) that journal entries are checked against.
-zerpto-proto = { git = "https://github.com/zerpto/contract-proto", tag = "v0.1.2", features = ["iam"] }
+# The gRPC contracts between services, generated from `contract.proto`, one feature per service
+# package. Accounting serves `accounting` (accounts, cash accounts, journal entries, periods) and
+# calls `iam` (the tenant's base currency). The tag must contain those protos: v0.1.3 does, v0.1.2
+# does not. zerpto-core pulls its own copy of the crate for `iam`.
+# Local path while contracts are unstable; switch back to the git tag when stable:
+zerpto-proto = { git = "https://github.com/zerpto/contract-proto", tag = "v0.1.3", features = ["accounting", "iam"] }
+# zerpto-proto = { path = "../../contract.proto/crate", features = ["accounting", "iam"] }
 # zerpto-core pins the Loco version: keep `version` on the same minor as core's.
 # Loco's default features include `db-sqlite` (and mailer, compression); they
 # are listed out here without them so SQLite is never compiled. `db-postgres`

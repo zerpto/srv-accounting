@@ -13,43 +13,25 @@
 #   make build-dev     fast build (no LTO) for development and testing: zerpto/accounting:dev
 #   make build-prod    release build (fat LTO, size): zerpto/accounting:<repository version>
 #
-# TEMPORARY, while the contracts are unstable: service/Cargo.toml points zerpto-proto at the local
-# path ../../contract.proto/crate, which is not in this repository. Two ways to get it, chosen by
-# the build argument PROTO_SOURCE:
+# Where the shared code comes from is decided by the manifests, not by build flags:
 #
-#   path (default)  a BuildKit named context, so the repository context stays as it is:
-#                   --build-context contract.proto=../contract.proto (build-dev does this)
-#   git             no context: scripts/proto-git.sh rewrites the dependency to the GitHub tag
-#                   PROTO_TAG and refreshes service/Cargo.lock for that one package (build-prod
-#                   does this). The tag must exist on GitHub and contain the protos the service
-#                   uses (accounting.proto and the IAM ones), otherwise the build fails.
+#   local development   service/Cargo.toml: zerpto-proto = { path = "../../contract.proto/crate", ... }
+#                       federation/package.json: "@zerpto/ui": "link:../../web.ui"
+#                       The folders come in as the BuildKit named contexts `contract.proto` and
+#                       `web.ui` (--build-context; `make build-dev` passes them).
+#   production          zerpto-proto = { git = ".../contract-proto", tag = "vX.Y.Z", ... } and
+#                       "@zerpto/ui": "git+https://github.com/zerpto/web-ui.git#semver:~0.1.1".
+#                       Downloaded from GitHub with the GIT_AUTH_TOKEN secret; the named contexts are
+#                       not passed and stay unused (`make build-prod`, the release workflow).
 #
-# The Makefile holds the exact flags. zerpto-core still comes from git. For the path source,
-# service/Cargo.lock must be current (`cargo update -p zerpto-proto` in service/), or --locked
-# fails. When zerpto-proto goes back to its git tag in Cargo.toml, drop PROTO_SOURCE,
-# scripts/proto-git.sh, the `FROM scratch AS contract.proto` stage and the proto lines in the
-# recipe and backend stages.
+# So the stages `contract.proto` and `web.ui` below are empty stand-ins, and the COPY lines that read
+# them use wildcards (`crat[e]/`) that copy nothing from an empty context. Flipping between the two is
+# editing the two manifests and refreshing the lockfiles (`cargo update --workspace` in service/,
+# `pnpm install` in federation/); the image builds with --locked and --frozen-lockfile, so a
+# lockfile that does not match its manifest fails the build. A path or link manifest built without
+# its context fails (the folder is missing). zerpto-core always comes from git.
 #
-# TEMPORARY as well, while web.ui is unstable: federation/package.json links @zerpto/ui to the local
-# folder, `link:../../web.ui`. The same two ways, chosen by UI_SOURCE:
-#
-#   path (default)  a second named context, --build-context web.ui=../web.ui (build-dev does this).
-#                   Only package.json and src/ are copied to /app/web.ui, where the link resolves; its
-#                   own dependencies come from the app (resolve.dedupe in rsbuild.config.ts).
-#   git             no context: scripts/ui-git.sh rewrites the dependency to the GitHub tag UI_TAG
-#                   and regenerates federation/pnpm-lock.yaml for it (`pnpm install --lockfile-only`,
-#                   which keeps every other locked version; the script fails if a package other than
-#                   @zerpto/ui would go), so the install below stays --frozen-lockfile (build-prod does
-#                   this). The tag must be pushed to GitHub and contain the document kit (DocumentPage,
-#                   HeroNameField, RichPicker), otherwise the
-#                   build fails. For the path source, federation/pnpm-lock.yaml must be current
-#                   (`pnpm install` in federation/), or --frozen-lockfile fails.
-#
-# When @zerpto/ui is back on a tag in package.json, drop UI_SOURCE, UI_TAG, scripts/ui-git.sh, the
-# `FROM scratch AS web.ui` stage, the web.ui lines and the script step in the web-build stage, and the
-# `--build-context web.ui` and UI_* flags of the Makefile.
-#
-# Shared code (zerpto-core, @zerpto/ui, @zerpto/sdk, and zerpto-proto with PROTO_SOURCE=git) comes from GitHub, downloaded by
+# Shared code that is not local (zerpto-core, and @zerpto/ui and zerpto-proto in production) comes from GitHub, downloaded by
 # the package managers at the versions in service/Cargo.lock and federation/pnpm-lock.yaml. For
 # private repositories, the GIT_AUTH_TOKEN secret is a token that can read them; it is never stored
 # in the image. What is sent to the builder is limited by Dockerfile.dockerignore, beside this file.
@@ -66,7 +48,8 @@
 ARG SERVICE=accounting
 # The image's default ports. Each can also be changed when the container starts, with the
 # environment variables PORT, GRPC_PORT and FRONTEND_PORT. Outside Docker, the defaults are in
-# service/config/production.yaml and federation/extension.json; keep them the same.
+# service/config/*.yaml and federation/extension.json (each service differs, so several can run on
+# one machine). In Docker every service uses the same three: HTTP 80, gRPC 50051, frontend 3030.
 ARG HTTP_PORT=80
 ARG GRPC_PORT=50051
 ARG FRONTEND_PORT=3030
@@ -77,12 +60,10 @@ ARG RUNTIME_IMAGE=ghcr.io/zerpto/baseimg-runtime:0.1.1
 # true: the optimised release build; otherwise the fast one (see zerpto-cargo-build in the base).
 ARG PRODUCTION=true
 
-# --- Contracts (temporary) -----------------------------------------------------
-# An empty stand-in, so the file also builds without --build-context; the named context of the same
-# name replaces it. Without the context the path dependency is missing and the backend stage fails.
+# --- Local folders (local development only) -----------------------------------
+# Empty stand-ins, so the file also builds without --build-context; a named context of the same name
+# replaces each. Production manifests (git) never read them.
 FROM scratch AS contract.proto
-
-# The same for the local web.ui (temporary; see the header).
 FROM scratch AS web.ui
 
 # --- Backend -------------------------------------------------------------------
@@ -101,7 +82,7 @@ ARG SERVICE
 # is /src/contract.proto/crate. Only crate/ and proto/ are copied (the crate's build.rs reads
 # ../proto), so nothing else of contract.proto, such as its target/, is sent to the builder.
 # The bracketed names are wildcards on purpose: a wildcard that matches nothing copies nothing, so
-# these lines also work with PROTO_SOURCE=git, where the context is the empty stand-in.
+# these lines also work with the git dependency, where the context is the empty stand-in.
 COPY --from=contract.proto crat[e]/ /src/contract.proto/crate/
 COPY --from=contract.proto prot[o]/ /src/contract.proto/proto/
 
@@ -123,17 +104,6 @@ mkdir -p src/bin migration/src
 echo 'fn main() {}' > src/bin/main.rs
 : > migration/src/lib.rs
 EOF
-
-# PROTO_SOURCE=git: zerpto-proto from the GitHub tag instead of the local path (see the header). The
-# arguments are declared here, after the layers above, so changing them redoes only this step. The
-# resulting manifest and lockfile are what the dependency layer below is built from.
-COPY scripts/proto-git.sh /src/${SERVICE}/scripts/proto-git.sh
-ARG PROTO_SOURCE=path
-ARG PROTO_TAG=
-RUN --mount=type=secret,id=GIT_AUTH_TOKEN \
-    --mount=type=cache,id=cargo-registry,target=/usr/local/cargo/registry,sharing=locked \
-    --mount=type=cache,id=cargo-git,target=/usr/local/cargo/git,sharing=locked \
-    if [ "${PROTO_SOURCE}" = git ]; then sh ../scripts/proto-git.sh "${PROTO_TAG}"; fi
 
 FROM ${BUILDER_IMAGE} AS backend
 ARG SERVICE
@@ -165,15 +135,6 @@ COPY service/ /src/${SERVICE}/service/
 # service/src/http/manifest.rs), which serves it at /manifest.yaml.
 COPY manifest.yaml /src/${SERVICE}/
 
-# COPY service/ above brought back the manifest and lockfile of the repository, so PROTO_SOURCE=git
-# applies again. The downloads are in the cache mounts, and the result is the same as in the recipe.
-ARG PROTO_SOURCE=path
-ARG PROTO_TAG=
-RUN --mount=type=secret,id=GIT_AUTH_TOKEN \
-    --mount=type=cache,id=cargo-registry,target=/usr/local/cargo/registry,sharing=locked \
-    --mount=type=cache,id=cargo-git,target=/usr/local/cargo/git,sharing=locked \
-    if [ "${PROTO_SOURCE}" = git ]; then sh ../scripts/proto-git.sh "${PROTO_TAG}"; fi
-
 # Cargo decides whether a path crate is current by file times. Touch the sources, so none can look
 # older than the empty ones the dependency layer was built with. The binary is copied out, because
 # the build directory is not part of the final image.
@@ -196,26 +157,16 @@ COPY federation/package.json \
      federation/pnpm-workspace.yaml \
      /app/${SERVICE}/federation/
 
-# UI_SOURCE=path: `link:../../web.ui` from /app/${SERVICE}/federation is /app/web.ui. The link only
-# has to exist for the install, so its manifest comes first and its sources after the install (the
-# dependency layer is then kept when they change). The bracketed names are wildcards on purpose: one
-# that matches nothing copies nothing, so these lines also work with UI_SOURCE=git, where the
-# context is the empty stand-in. web.ui's own node_modules and the rest are never copied.
-COPY --from=web.ui pac[k]age.json /app/web.ui/
-
 WORKDIR /app/${SERVICE}/federation
 
-# UI_SOURCE=git: @zerpto/ui from the GitHub tag instead of the local link (see the header). The
-# arguments are declared here, after the manifest copy, so changing them redoes only this step and
-# the install. The script leaves package.json and the lockfile ready for the frozen install below.
-COPY scripts/ui-git.sh /app/${SERVICE}/scripts/ui-git.sh
-ARG UI_SOURCE=path
-ARG UI_TAG=
-RUN --mount=type=secret,id=GIT_AUTH_TOKEN \
-    --mount=type=cache,id=corepack,target=/opt/corepack \
-    --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    if [ "${UI_SOURCE}" = git ]; then sh ../scripts/ui-git.sh "${UI_TAG}"; fi
+# `link:../../web.ui` from /app/${SERVICE}/federation is /app/web.ui. The link only has to exist for
+# the install, so its manifest comes first and its sources after the install (the dependency layer is
+# kept when they change). Wildcards on purpose: with the git dependency the context is the empty
+# stand-in and nothing is copied. web.ui's own node_modules and the rest are never copied.
+COPY --from=web.ui pac[k]age.json /app/web.ui/
 
+# With the git dependency (production), the GIT_AUTH_TOKEN secret lets the install read the private
+# repository.
 RUN --mount=type=secret,id=GIT_AUTH_TOKEN \
     --mount=type=cache,id=corepack,target=/opt/corepack \
     --mount=type=cache,id=pnpm-store,target=/pnpm/store \
@@ -223,9 +174,6 @@ RUN --mount=type=secret,id=GIT_AUTH_TOKEN \
 
 COPY --from=web.ui sr[c]/ /app/web.ui/src/
 
-# COPY federation/ brings back the repository's package.json and lockfile; with UI_SOURCE=git they
-# differ from what was installed, which is harmless: nothing installs again, and the build does not
-# check them (pnpm_config_verify_deps_before_run=false above).
 COPY federation/ ./
 # Rsbuild writes public/mf/, then `next build` writes .next/. NEXT_PRIVATE_STANDALONE is Next's
 # switch for `output: "standalone"`, set here so next.config.ts stays the same for local work.

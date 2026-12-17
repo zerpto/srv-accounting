@@ -3,8 +3,8 @@
 #
 # An allow list: everything is left out, then what the build needs is added back. srv.core is
 # downloaded by the package manager, so it is not listed. contract.proto and web.ui are not in this
-# context either: while zerpto-proto and @zerpto/ui are local path dependencies, they come in as the
-# named build contexts `contract.proto` and `web.ui` (see the Dockerfile header).
+# context either: for local development they come in as the named build contexts `contract.proto`
+# and `web.ui` (see the Dockerfile header).
 **
 
 # The extension manifest, compiled into the backend
@@ -12,8 +12,6 @@
 
 # Backend (there is no build.rs: the gRPC contract of this service is in contract.proto; the line is
 # for protos of its own)
-!scripts/proto-git.sh
-!scripts/ui-git.sh
 !service/Cargo.toml
 !service/Cargo.lock
 !service/build.rs

@@ -3,7 +3,7 @@
 pub enum CashAccountKind {
     /// A bank account: the only kind with a bank name and an account number.
     Bank,
-    /// A digital wallet such as OVO or GoPay.
+    /// A digital wallet such as OVO or `GoPay`.
     EWallet,
     /// Physical cash held by someone.
     Cash,

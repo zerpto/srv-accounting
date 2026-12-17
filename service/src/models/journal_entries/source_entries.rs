@@ -42,7 +42,8 @@ pub enum SourceReversal {
     /// Reversed now (`replayed` false) or by an earlier call.
     Reversed {
         original: Model,
-        reversal: Model,
+        /// Boxed: two entries side by side would make every variant that large.
+        reversal: Box<Model>,
         replayed: bool,
     },
     /// Nothing booked: the period of the date is closed.
@@ -197,7 +198,10 @@ impl Model {
         db: &DatabaseConnection,
         posting: &Posting<'_>,
     ) -> ModelResult<bool> {
-        if self.entry_date != posting.date || self.currency != posting.currency {
+        if self.entry_date != posting.date {
+            return Ok(false);
+        }
+        if self.currency != posting.currency {
             return Ok(false);
         }
         let stored = journal_lines::Entity::find()
@@ -259,7 +263,7 @@ impl Model {
                 .ok_or_else(|| ModelError::msg("the reversing entry was not found"))?;
             return Ok(Some(SourceReversal::Reversed {
                 original,
-                reversal,
+                reversal: Box::new(reversal),
                 replayed: true,
             }));
         }
@@ -269,7 +273,7 @@ impl Model {
                 txn.commit().await?;
                 Ok(Some(SourceReversal::Reversed {
                     original,
-                    reversal,
+                    reversal: Box::new(reversal),
                     replayed: false,
                 }))
             }
