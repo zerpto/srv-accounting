@@ -93,6 +93,8 @@ impl CashAccounts for CashAccountsService {
             tracing::error!(error = %err, "batch_get_cash_accounts query failed");
             Status::internal("The cash accounts could not be read.")
         })?;
-        Ok(Response::new(BatchGetCashAccountsResponse { cash_accounts }))
+        Ok(Response::new(BatchGetCashAccountsResponse {
+            cash_accounts,
+        }))
     }
 }

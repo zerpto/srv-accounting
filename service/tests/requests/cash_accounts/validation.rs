@@ -24,7 +24,10 @@ async fn create_validates_the_input() {
             (Box::new(|b| b["name"] = json!(" ")), 422),
             (Box::new(|b| b["bank_name"] = json!("")), 422),
             (Box::new(|b| b["bank_name"] = json!(null)), 422),
-            (Box::new(|b| b["account_number"] = json!("9".repeat(65))), 422),
+            (
+                Box::new(|b| b["account_number"] = json!("9".repeat(65))),
+                422,
+            ),
             (Box::new(|b| b["currency"] = json!("us")), 422),
             (Box::new(|b| b["currency"] = json!("USD")), 422),
             (Box::new(|b| b["gl_account_id"] = json!("nonsense")), 422),

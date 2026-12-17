@@ -23,7 +23,13 @@ async fn a_malformed_tenant_id_or_date_is_refused() {
         .unwrap_err();
     assert_eq!(status.code(), Code::InvalidArgument);
 
-    for date in ["", "2026-13-01", "2026-02-30", "05/10/2026", "2026-10-05T00:00:00Z"] {
+    for date in [
+        "",
+        "2026-13-01",
+        "2026-02-30",
+        "05/10/2026",
+        "2026-10-05T00:00:00Z",
+    ] {
         let status = period_for_date(db, &tenant, date).await.unwrap_err();
         assert_eq!(status.code(), Code::InvalidArgument, "date {date:?}");
     }

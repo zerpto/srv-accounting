@@ -16,7 +16,9 @@ pub fn control_account_roles(
     roles: &[i32],
 ) -> Result<Vec<(ControlAccountRole, &'static str)>, Status> {
     if roles.is_empty() {
-        return Err(Status::invalid_argument("roles must name at least one role"));
+        return Err(Status::invalid_argument(
+            "roles must name at least one role",
+        ));
     }
     let mut seen = HashSet::with_capacity(roles.len());
     let mut parsed = Vec::with_capacity(roles.len());

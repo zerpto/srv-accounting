@@ -20,8 +20,14 @@ async fn a_request_that_breaks_the_contract_is_refused() {
     let ctx = &boot.app_context;
     let owner = Owner::sign_in(ctx);
     let tenant = owner.tenant.to_string();
-    let debit = account(&ctx.db, owner.tenant, "1-1300").await.id.to_string();
-    let credit = account(&ctx.db, owner.tenant, "4-1000").await.id.to_string();
+    let debit = account(&ctx.db, owner.tenant, "1-1300")
+        .await
+        .id
+        .to_string();
+    let credit = account(&ctx.db, owner.tenant, "4-1000")
+        .await
+        .id
+        .to_string();
     let source = Uuid::now_v7().to_string();
     let good = || request(&tenant, &source, "2026-10-05", &debit, &credit, "10.00");
 

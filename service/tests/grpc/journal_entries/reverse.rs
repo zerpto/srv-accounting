@@ -14,8 +14,14 @@ async fn reversing_books_the_swapped_entry_once_and_repeating_replays_it() {
     let ctx = &boot.app_context;
     let owner = Owner::sign_in(ctx);
     let tenant = owner.tenant.to_string();
-    let debit = account(&ctx.db, owner.tenant, "1-1300").await.id.to_string();
-    let credit = account(&ctx.db, owner.tenant, "4-1000").await.id.to_string();
+    let debit = account(&ctx.db, owner.tenant, "1-1300")
+        .await
+        .id
+        .to_string();
+    let credit = account(&ctx.db, owner.tenant, "4-1000")
+        .await
+        .id
+        .to_string();
     let source = Uuid::now_v7().to_string();
     let posted = post(
         ctx,

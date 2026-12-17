@@ -84,7 +84,9 @@ fn parse_amount(field: &str, value: &str) -> Result<Decimal, Status> {
     Decimal::from_str(value).map_err(|_| invalid())
 }
 
-fn parse_lines(lines: &[zerpto_proto::accounting::v1::JournalLine]) -> Result<Vec<NewLine>, Status> {
+fn parse_lines(
+    lines: &[zerpto_proto::accounting::v1::JournalLine],
+) -> Result<Vec<NewLine>, Status> {
     if !(MIN_LINES..=MAX_LINES).contains(&lines.len()) {
         return Err(Status::invalid_argument(
             "lines must have at least 2 and at most 500 entries",

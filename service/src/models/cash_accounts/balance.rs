@@ -51,8 +51,7 @@ impl Model {
             .await?
             .into_iter()
             .map(|totals| {
-                let balance =
-                    totals.debit.unwrap_or_default() - totals.credit.unwrap_or_default();
+                let balance = totals.debit.unwrap_or_default() - totals.credit.unwrap_or_default();
                 (totals.account_id, balance)
             })
             .collect();

@@ -14,8 +14,14 @@ async fn a_reversed_source_cannot_be_posted_again() {
     let ctx = &boot.app_context;
     let owner = Owner::sign_in(ctx);
     let tenant = owner.tenant.to_string();
-    let debit = account(&ctx.db, owner.tenant, "1-1300").await.id.to_string();
-    let credit = account(&ctx.db, owner.tenant, "4-1000").await.id.to_string();
+    let debit = account(&ctx.db, owner.tenant, "1-1300")
+        .await
+        .id
+        .to_string();
+    let credit = account(&ctx.db, owner.tenant, "4-1000")
+        .await
+        .id
+        .to_string();
     let source = Uuid::now_v7().to_string();
     let ask = || request(&tenant, &source, "2026-10-05", &debit, &credit, "10.00");
 
@@ -34,8 +40,14 @@ async fn the_same_document_id_of_another_type_or_tenant_is_its_own_source() {
     let ctx = &boot.app_context;
     let owner = Owner::sign_in(ctx);
     let tenant = owner.tenant.to_string();
-    let debit = account(&ctx.db, owner.tenant, "1-1300").await.id.to_string();
-    let credit = account(&ctx.db, owner.tenant, "4-1000").await.id.to_string();
+    let debit = account(&ctx.db, owner.tenant, "1-1300")
+        .await
+        .id
+        .to_string();
+    let credit = account(&ctx.db, owner.tenant, "4-1000")
+        .await
+        .id
+        .to_string();
     let source = Uuid::now_v7().to_string();
 
     let invoice = post(

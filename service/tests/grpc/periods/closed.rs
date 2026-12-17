@@ -15,13 +15,10 @@ async fn a_closed_month_is_answered_closed_for_its_tenant_only() {
     let boot = boot_test::<App>().await.unwrap();
     let db = &boot.app_context.db;
     let tenant = Uuid::now_v7();
-    let period = periods::Model::find_or_open(
-        db,
-        tenant,
-        NaiveDate::from_ymd_opt(2026, 9, 10).unwrap(),
-    )
-    .await
-    .unwrap();
+    let period =
+        periods::Model::find_or_open(db, tenant, NaiveDate::from_ymd_opt(2026, 9, 10).unwrap())
+            .await
+            .unwrap();
     period.close(db).await.unwrap().unwrap();
 
     let closed = period_for_date(db, &tenant.to_string(), "2026-09-30")

@@ -55,10 +55,7 @@ pub fn request(
         date: date.to_string(),
         description: "Customer invoice INV-1".to_string(),
         currency: "IDR".to_string(),
-        lines: vec![
-            line(debit, amount, "0.00"),
-            line(credit, "0.00", amount),
-        ],
+        lines: vec![line(debit, amount, "0.00"), line(credit, "0.00", amount)],
     }
 }
 

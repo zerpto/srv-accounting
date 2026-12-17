@@ -33,7 +33,10 @@ fn check_gl_account_id(value: &str) -> Result<(), ValidationError> {
 
 fn check_kind(value: &str) -> Result<(), ValidationError> {
     CashAccountKind::parse(value).map(|_| ()).ok_or_else(|| {
-        failure("invalid_kind", "`kind` must be `bank`, `e_wallet` or `cash`.")
+        failure(
+            "invalid_kind",
+            "`kind` must be `bank`, `e_wallet` or `cash`.",
+        )
     })
 }
 

@@ -54,8 +54,7 @@ async fn permissions_and_tenant_isolation() {
 
         // Another company reaches neither the cash account nor the ledger.
         let manager_token = token_for(&ctx, manager, elsewhere);
-        let (status, list) =
-            call(&request, "GET", CASH_ACCOUNTS, &manager_token, None, None).await;
+        let (status, list) = call(&request, "GET", CASH_ACCOUNTS, &manager_token, None, None).await;
         assert_eq!(status, 200);
         assert_eq!(list["meta"]["pagination"]["total_items"], 0);
         let (status, _) = call(&request, "GET", &path, &manager_token, None, None).await;

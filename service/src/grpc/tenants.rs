@@ -5,9 +5,7 @@ use loco_rs::app::AppContext;
 use tonic::transport::Channel;
 use uuid::Uuid;
 use zerpto_core::{helpers, http::problem::Problem, iam::IamSettings};
-use zerpto_proto::iam::v1::{
-    tenants_client::TenantsClient, GetTenantRequest, GetTenantResponse,
-};
+use zerpto_proto::iam::v1::{tenants_client::TenantsClient, GetTenantRequest, GetTenantResponse};
 
 use super::tenant_settings::TenantSettings;
 

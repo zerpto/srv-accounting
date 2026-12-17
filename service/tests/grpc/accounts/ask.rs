@@ -5,8 +5,8 @@ use zerpto_accounting::{
     models::accounts::{self, AccountType, NewAccount},
 };
 use zerpto_proto::accounting::v1::{
-    accounts_server::Accounts, BatchGetAccountsRequest, BatchGetAccountsResponse,
-    ControlAccount, ControlAccountRole, GetControlAccountsRequest, GetControlAccountsResponse,
+    accounts_server::Accounts, BatchGetAccountsRequest, BatchGetAccountsResponse, ControlAccount,
+    ControlAccountRole, GetControlAccountsRequest, GetControlAccountsResponse,
 };
 
 /// `BatchGetAccounts` as a caller sees it, without a network.

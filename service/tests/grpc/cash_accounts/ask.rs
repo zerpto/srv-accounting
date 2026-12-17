@@ -5,8 +5,7 @@ use zerpto_accounting::{
     models::cash_accounts::{self, CashAccountKind, NewCashAccount},
 };
 use zerpto_proto::accounting::v1::{
-    cash_accounts_server::CashAccounts, BatchGetCashAccountsRequest,
-    BatchGetCashAccountsResponse,
+    cash_accounts_server::CashAccounts, BatchGetCashAccountsRequest, BatchGetCashAccountsResponse,
 };
 
 /// `BatchGetCashAccounts` as a caller sees it, without a network.

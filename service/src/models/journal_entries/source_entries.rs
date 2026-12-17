@@ -4,9 +4,7 @@
 use chrono::NaiveDate;
 use loco_rs::prelude::*;
 
-use super::{
-    model::is_unique_violation, EntryError, EntryStatus, Posting,
-};
+use super::{model::is_unique_violation, EntryError, EntryStatus, Posting};
 use crate::models::{
     _entities::{
         journal_entries::{Column, Entity, Model},
@@ -184,15 +182,21 @@ impl Model {
                     .any(|account| account.id == *id && !account.accepts_postings())
             })
             .collect();
-        Ok((!not_postable.is_empty()).then_some(SourcePost::RejectedAccounts {
-            error: EntryError::AccountNotPostable,
-            account_ids: not_postable,
-        }))
+        Ok(
+            (!not_postable.is_empty()).then_some(SourcePost::RejectedAccounts {
+                error: EntryError::AccountNotPostable,
+                account_ids: not_postable,
+            }),
+        )
     }
 
     /// Whether the stored entry has the date, currency and lines (account,
     /// debit and credit, in order) of `posting`. The texts are not compared.
-    async fn is_same_as(&self, db: &DatabaseConnection, posting: &Posting<'_>) -> ModelResult<bool> {
+    async fn is_same_as(
+        &self,
+        db: &DatabaseConnection,
+        posting: &Posting<'_>,
+    ) -> ModelResult<bool> {
         if self.entry_date != posting.date || self.currency != posting.currency {
             return Ok(false);
         }

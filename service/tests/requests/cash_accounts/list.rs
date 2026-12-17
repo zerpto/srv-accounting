@@ -39,7 +39,12 @@ async fn list_is_by_name_and_filters_by_status() {
         .await;
 
         let mut answers = Vec::new();
-        for query in ["", "?status=active", "?status=archived", "?per_page=1&page=2"] {
+        for query in [
+            "",
+            "?status=active",
+            "?status=archived",
+            "?per_page=1&page=2",
+        ] {
             let path = format!("{CASH_ACCOUNTS}{query}");
             let (status, resp) = call(&request, "GET", &path, token, None, None).await;
             assert_eq!(status, 200, "{resp}");

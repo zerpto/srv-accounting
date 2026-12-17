@@ -15,8 +15,14 @@ async fn a_closed_period_books_nothing_and_the_source_can_be_posted_later() {
     let ctx = &boot.app_context;
     let owner = Owner::sign_in(ctx);
     let tenant = owner.tenant.to_string();
-    let debit = account(&ctx.db, owner.tenant, "1-1300").await.id.to_string();
-    let credit = account(&ctx.db, owner.tenant, "4-1000").await.id.to_string();
+    let debit = account(&ctx.db, owner.tenant, "1-1300")
+        .await
+        .id
+        .to_string();
+    let credit = account(&ctx.db, owner.tenant, "4-1000")
+        .await
+        .id
+        .to_string();
     let period = periods::Model::find_or_open(
         &ctx.db,
         owner.tenant,
@@ -86,7 +92,10 @@ async fn unknown_and_unpostable_accounts_are_named() {
     )
     .await
     .unwrap();
-    assert_eq!(response.outcome(), JournalPostingOutcome::AccountNotPostable);
+    assert_eq!(
+        response.outcome(),
+        JournalPostingOutcome::AccountNotPostable
+    );
     assert_eq!(response.rejected_account_ids, vec![archived.id.to_string()]);
 }
 
@@ -96,8 +105,14 @@ async fn another_currency_than_the_base_currency_is_refused() {
     let boot = boot_test::<App>().await.unwrap();
     let ctx = &boot.app_context;
     let owner = Owner::sign_in(ctx);
-    let debit = account(&ctx.db, owner.tenant, "1-1300").await.id.to_string();
-    let credit = account(&ctx.db, owner.tenant, "4-1000").await.id.to_string();
+    let debit = account(&ctx.db, owner.tenant, "1-1300")
+        .await
+        .id
+        .to_string();
+    let credit = account(&ctx.db, owner.tenant, "4-1000")
+        .await
+        .id
+        .to_string();
     let mut ask = request(
         &owner.tenant.to_string(),
         &Uuid::now_v7().to_string(),

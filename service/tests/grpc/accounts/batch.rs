@@ -38,7 +38,10 @@ async fn answers_postable_header_and_archived_and_leaves_out_the_rest() {
     assert!(accepts(postable.id));
     assert!(!accepts(header.id));
     assert!(!accepts(archived.id));
-    assert!(response.accounts.iter().all(|found| found.account_id != unknown));
+    assert!(response
+        .accounts
+        .iter()
+        .all(|found| found.account_id != unknown));
 
     // Another tenant does not have these accounts.
     let other = batch(db, &Uuid::now_v7().to_string(), &ids).await.unwrap();

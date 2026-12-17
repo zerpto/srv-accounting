@@ -26,13 +26,10 @@ async fn a_missing_month_is_opened_and_answered_open() {
         .unwrap();
     assert_eq!(again.status(), PeriodStatus::Open);
 
-    let opened = periods::Model::find_or_open(
-        db,
-        tenant,
-        NaiveDate::from_ymd_opt(2026, 10, 1).unwrap(),
-    )
-    .await
-    .unwrap();
+    let opened =
+        periods::Model::find_or_open(db, tenant, NaiveDate::from_ymd_opt(2026, 10, 1).unwrap())
+            .await
+            .unwrap();
     assert_eq!(opened.name, "2026-10");
     assert!(!opened.is_closed());
     let count = periods::Entity::find()

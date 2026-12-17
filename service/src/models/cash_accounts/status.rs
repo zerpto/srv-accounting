@@ -21,6 +21,8 @@ impl CashAccountStatus {
     /// The status `value` names; `None` for anything else.
     #[must_use]
     pub fn parse(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|status| status.as_str() == value)
+        Self::ALL
+            .into_iter()
+            .find(|status| status.as_str() == value)
     }
 }
