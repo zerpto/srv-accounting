@@ -2,5 +2,6 @@
 
 pub mod accounts;
 pub mod caller;
+pub mod cash_accounts;
 pub mod journal;
 pub mod periods;

@@ -17,7 +17,8 @@ This is `service/`: run its commands from here. The frontend is in
 The API this service implements is specified in
 [`../../contract.openapi/specs/services/accounting.yaml`](../../contract.openapi/specs/services/accounting.yaml).
 The spec is the source of truth: change it first, then the code. Implemented so
-far: accounts, journal entries and periods (below). Nothing else of it is.
+far: accounts, journal entries, periods and cash accounts (below). Nothing else
+of it is.
 
 ## Accounts, journal entries and periods
 
@@ -45,6 +46,32 @@ Ported from the monolith (`accounts`, `periods`, `journal_entries`,
   reversed (`entry_has_source`); the reversal is dated today in UTC.
 - `GET /v1/gl/periods`, `POST /v1/gl/periods/{id}/close`. Periods close in
   order (`previous_period_open`) and never reopen.
+
+## Cash accounts
+
+Ported from the monolith (`cash_accounts`): the bank accounts, e-wallets and
+cash boxes money is paid from and into. Reading needs
+`zerpto.accounting.cash.read` or `.manage`; changing needs `.manage`.
+
+- `GET`/`POST /v1/cash/accounts`, `GET`/`PATCH /v1/cash/accounts/{id}`. There
+  is no `DELETE`: archive and restore are `PATCH` with `status`. The list is by
+  name, takes `page`, `per_page` and `status`, and includes archived ones
+  unless filtered.
+- Each follows one ledger account of the tenant, which must be an active,
+  postable asset account that no other cash account follows, archived ones
+  included (`unknown_account`, `account_not_asset`,
+  `gl_account_already_linked`). The kind, the ledger account and the currency
+  never change.
+- The currency is the tenant's base currency, asked from IAM; another one is
+  `currency_mismatch`. A `bank` account needs `bank_name` and `account_number`
+  (`bank_fields_required`); other kinds keep neither. `POST` takes an
+  `Idempotency-Key`.
+- `balance` is debits less credits of the ledger account up to the tenant's
+  today (timezone from IAM). Nothing is stored on the cash account.
+- `bank_account_has_open_reconciliation` is not checked yet: reconciliation is
+  not built. Add the check to the archive path when it is.
+- A new tenant has no cash account. The standard chart gives it `1-1100` Cash on
+  Hand and `1-1200` Bank to link one to each; more need more asset accounts.
 
 ## The standard chart of accounts
 
@@ -117,8 +144,8 @@ tables current when a call is added or removed.
 
 Status: **Wired** means this side makes or serves the call for real, **Stub**
 means a placeholder stands in, **Not built** means this service has no code for
-it yet (a contract may already exist, as noted). Only the accounts, journal entry and period
-endpoints exist; there is no gRPC server beyond health; the only event subscription is IAM's `extension.enabled`. Rows are taken from the
+it yet (a contract may already exist, as noted). Only the accounts, journal entry, period and
+cash account endpoints exist; the gRPC server serves `CashAccounts/BatchGetCashAccounts`, `Accounts/BatchGetAccounts`, `Accounts/GetControlAccounts`, `Periods/GetPeriodForDate`, `JournalEntries/PostJournalEntry` and `JournalEntries/ReverseJournalEntry` (plus health); the only event subscription is IAM's `extension.enabled`. Rows are taken from the
 REST specs, `contract.proto` and the other services' READMEs and code; `_TBD_`
 stands for what is not known.
 
@@ -128,20 +155,24 @@ Who calls or listens to this service, and what they need from it.
 
 | Service | Communication | What it needs | Status now |
 | --- | --- | --- | --- |
-| Order | gRPC `zerpto.accounting.v1` `Accounts/BatchGetAccounts` | Which of a document's line accounts exist for the tenant and accept postings | Not built: no server here. Order's client is wired |
-| Fulfillment | gRPC `zerpto.accounting.v1` `Periods/GetPeriodForDate` | Whether the period of the date accepts postings, asked when a goods receipt or delivery is confirmed; opens the month's period if it does not exist | Not built: no server here. Fulfillment's client is wired |
+| Order | gRPC `zerpto.accounting.v1` `Accounts/BatchGetAccounts` | Which of a document's line accounts exist for the tenant and accept postings | Wired: `src/grpc/accounts.rs`. Order's client is wired |
+| Fulfillment | gRPC `zerpto.accounting.v1` `Periods/GetPeriodForDate` | Whether the period of the date accepts postings, asked when a goods receipt or delivery is confirmed; opens the month's period if it does not exist | Wired: `src/grpc/periods.rs`. Fulfillment's client is wired |
 | Fulfillment | gRPC or event (not decided) | `journal_entry_id` on goods receipt and delivery responses | Not built: no contract |
-| Inventory | gRPC `zerpto.accounting.v1` `Accounts/BatchGetAccounts` | Items, stock adjustments and inventory settings: the accounts exist and accept postings (`unknown_account`, `account_not_postable`) | Not built: no server here |
-| Inventory | gRPC `zerpto.accounting.v1` `Periods/GetPeriodForDate` | `period_closed` on stock adjustment confirm | Not built: no server here |
+| Inventory | gRPC `zerpto.accounting.v1` `Accounts/BatchGetAccounts` | Items, stock adjustments and inventory settings: the accounts exist and accept postings (`unknown_account`, `account_not_postable`) | Wired on this side (server); the caller's client is its own status |
+| Inventory | gRPC `zerpto.accounting.v1` `Periods/GetPeriodForDate` | `period_closed` on stock adjustment confirm | Wired on this side (server); the caller's client is its own status |
 | Inventory | _TBD_ (no contract) | Book a stock adjustment's difference and learn `journal_entry_id` | Not built |
 | Inventory | _TBD_ | The inventory account's balance, which the spec says the inventory valuation report's `total` equals | Not built: not decided |
-| Invoicing | gRPC `zerpto.accounting.v1` `Accounts/BatchGetAccounts` | `unknown_account` on invoices, bills and credit notes | Not built: no server here |
-| Invoicing | gRPC `zerpto.accounting.v1` `Periods/GetPeriodForDate` | `period_closed` on confirm, void and removed credit note allocations | Not built: no server here |
-| Invoicing | gRPC or event (not decided) | Book or reverse the journal entry of invoices, bills, credit notes and refunds, and learn `journal_entry_id` | Not built: no contract |
+| Invoicing | gRPC `zerpto.accounting.v1` `Accounts/BatchGetAccounts` | `unknown_account` on invoices, bills and credit notes | Wired on this side (server); the caller's client is its own status |
+| Invoicing | gRPC `zerpto.accounting.v1` `Periods/GetPeriodForDate` | `period_closed` on confirm, void and removed credit note allocations | Wired on this side (server); the caller's client is its own status |
+| Invoicing | gRPC `zerpto.accounting.v1` `Accounts/GetControlAccounts` | The Accounts Receivable or Payable account a customer invoice or vendor bill books to, on confirm (`receivable_account_missing`, `payable_account_missing`) | Wired: `src/grpc/accounts.rs`. Invoicing's client is wired |
+| Invoicing | gRPC `zerpto.accounting.v1` `JournalEntries/PostJournalEntry`, `ReverseJournalEntry` | Book or reverse the journal entry of invoices and bills (and the payment sources of the payment service), and learn `journal_entry_id` | Wired on this side (server): `src/grpc/journal_entries.rs`; the caller's client is its own status. Credit notes and refunds: not built, no source type in the contract |
 | Invoicing | gRPC (no contract yet) | The cash account that received a credit note refund (`unknown_cash_account`) | Not built |
-| Payment | _TBD_ (no contract agreed) | The cash account or credit card of a payment exists and is usable (`unknown_cash_account`, `unknown_credit_card`, `credit_card_archived`, `credit_limit_exceeded`) | Not built |
-| Payment | _TBD_ (not decided) | Post or reverse a payment's journal entry and refuse a closed period (`period_closed`) | Not built |
-| Quotation | gRPC `zerpto.accounting.v1` `Accounts/BatchGetAccounts` | `unknown_account` on quotation lines | Not built: no server here |
+| Payment | gRPC `zerpto.accounting.v1` `Accounts/GetControlAccounts` | The receivable, unearned revenue, payable and vendor advance accounts of customer and vendor payments (`*_account_missing`) | Wired: `src/grpc/accounts.rs`. Payment's client is wired |
+| Payment | gRPC `zerpto.accounting.v1` `CashAccounts/BatchGetCashAccounts` | The cash account of a payment is active and takes postings (`unknown_cash_account`), its currency and its ledger account | Wired: `src/grpc/cash_accounts.rs`. Payment's client is wired |
+| Payment | gRPC `zerpto.accounting.v1` `CreditCards/BatchGetCreditCards` | The card of a vendor payment (`unknown_credit_card`, `credit_card_archived`, `credit_limit_exceeded`) | Not built: the contract is published, credit cards are not built here |
+| Payment frontend (`srv.payment/federation`, through the host) | REST `GET /v1/cash/accounts` | The "Deposit to" / "Paid from" picker and account names (the caller needs `zerpto.accounting.cash.read`) | Wired |
+| Payment | gRPC `zerpto.accounting.v1` `JournalEntries/PostJournalEntry`, `ReverseJournalEntry`, `Periods/GetPeriodForDate` | Post or reverse a payment's journal entry and refuse a closed period (`period_closed`) | Wired on this side (server). Payment's client is wired |
+| Quotation | gRPC `zerpto.accounting.v1` `Accounts/BatchGetAccounts` | `unknown_account` on quotation lines | Wired on this side (server); the caller's client is its own status |
 | Tax (no service project yet) | gRPC or event (not decided) | Book a tax withholding (journal source `tax_withholding`, `journal_entry_id`) | Not built: no contract |
 | Relay | Event or queue job (not decided) | That an accounting period was closed, for the tenant's emails (and webhooks) | Not built: nothing is sent |
 | _TBD_ | event `zerpto.accounting.>` | _TBD_ | Not built: nothing is published |
@@ -152,11 +183,12 @@ What this service needs from other services.
 
 | Affected endpoint | Service needed | Communication | Reason | Status now |
 | --- | --- | --- | --- | --- |
-| Accounts, journal entries and periods endpoints (every `/v1` endpoint built so far) | IAM | gRPC `zerpto.iam.v1` `Authorization/Authorize` (through `zerpto-core`, `IAM_GRPC_URL`) | Permission checks, asked on every request (fail closed `503`) | Wired |
-| `POST /v1/gl/journal-entries` | IAM | gRPC `zerpto.iam.v1` `Tenants/GetTenant` (`zerpto-proto`, `src/grpc/tenants.rs`, `IAM_GRPC_URL`) | The tenant's base currency; an entry in another currency is refused (`currency_mismatch`). `403 unknown_tenant` when IAM does not know the tenant | Wired |
-| `POST /v1/gl/journal-entries/{id}/reverse` | IAM | _TBD_ (`Tenants` carries no timezone) | The tenant's local date for the reversal; today it is the UTC date | Stub: UTC date used |
+| Accounts, journal entries, periods and cash account endpoints (every `/v1` endpoint built so far) | IAM | gRPC `zerpto.iam.v1` `Authorization/Authorize` (through `zerpto-core`, `IAM_GRPC_URL`) | Permission checks, asked on every request (fail closed `503`) | Wired |
+| `POST /v1/gl/journal-entries`, gRPC `JournalEntries/PostJournalEntry` | IAM | gRPC `zerpto.iam.v1` `Tenants/GetTenant` (`zerpto-proto`, `src/grpc/tenants.rs`, `IAM_GRPC_URL`) | The tenant's base currency; an entry in another currency is refused (`currency_mismatch`). `403 unknown_tenant` when IAM does not know the tenant | Wired |
+| `GET`, `POST`, `PATCH /v1/cash/accounts` (and `/{id}`) | IAM | gRPC `zerpto.iam.v1` `Tenants/GetTenant` (`zerpto-proto`, `src/grpc/tenants.rs`) | The tenant's today for the balance (timezone) and, on create, its base currency (`currency_mismatch`). Fail closed `503` | Wired |
+| `POST /v1/gl/journal-entries/{id}/reverse` | IAM | gRPC `zerpto.iam.v1` `Tenants/GetTenant` (it carries the timezone; not used here yet) | The tenant's local date for the reversal; today it is the UTC date | Stub: UTC date used |
 | Event consumer (no REST endpoint) | IAM | Event `zerpto.iam.extension.enabled` (stream `IAM`, durable `accounting-extension-enabled`; contract: [`contract.event`](../../contract.event/events/iam/extension.enabled.schema.json)) | Seed the tenant's standard chart when accounting is enabled (`cause` `enabled`, `dependency` or `tenant_created`) | Wired on this side. IAM's publisher was added by the IAM agent (needs `EVENTS_ENABLED=true` and NATS to run) |
-| Accounting frontend (`federation/`, not this service) | IAM | REST `GET /v1/iam/tenant` | The tenant's base currency | Frontend call, not made by the service |
+| Accounting frontend (`federation/`, not this service) | IAM | REST `GET /v1/iam/tenant` | The tenant's base currency (journal entry form and cash account screens) | Frontend call, not made by the service |
 | Event consumer (no REST endpoint) | Fulfillment | Event `zerpto.fulfillment.goods_receipt.posted` (JSON over NATS; contract: [`contract.event`](../../contract.event/events/fulfillment/goods_receipt.posted.schema.json)) | Book the receipt: debit inventory, credit goods received not invoiced (GRNI) | Not built: the contract exists in `contract.event` but this service does not subscribe yet (no entry in `src/events/subscriptions.rs`) |
 | Event consumer (no REST endpoint) | Fulfillment | Event `zerpto.fulfillment.delivery.posted` (JSON over NATS; contract: [`contract.event`](../../contract.event/events/fulfillment/delivery.posted.schema.json)) | Book the delivery: debit cost of goods sold (COGS), credit inventory | Not built: the contract exists in `contract.event` but this service does not subscribe yet (no entry in `src/events/subscriptions.rs`) |
 | Receipt and delivery journals; stocked expense and income lines | Inventory | _TBD_ | The tenant's inventory and COGS accounts (inventory settings) | Not built: no contract |
@@ -169,23 +201,60 @@ What this service needs from other services.
 | Expense and income lines with `tax_rate_id` | Tax (no service project yet) | gRPC (no contract yet) | `unknown_tax_rate`, line tax and the PPN accounts | Not built |
 | `POST /v1/accounting/assets/from-bill` | Invoicing | gRPC (no contract yet) | The posted bill line: its subtotal, description, account and month (`bill_not_posted`, `account_mismatch`) | Not built |
 | `POST /v1/bank/statement-lines/{id}/match`; statement upload (auto-match) | Payment | _TBD_ (no contract yet) | The customer or vendor payment being matched | Not built |
-| Expense, income and cash transfer attachments | Cloudflare R2 | External API, through `zerpto-core` storage (local disk in development) | Keep the file and hand out a `download_url` | Not built: storage is configured, no endpoint uses it |
+| Expense, income and cash transfer attachments | Relay | File storage through relay (no contract yet) | Keep the file and hand out a `download_url` | Not built |
 | _TBD_ | _TBD_ | _gRPC / event / queue job_ | _TBD_ | _Not decided yet_ |
 
 ## To build
 
-Nothing below exists yet (the endpoints above are built).
+Nothing below exists yet (the endpoints above are built), except the gRPC
+server, which serves both of its contracts.
 
 ### gRPC server
 
-The contracts are `proto/zerpto/accounting/v1/{accounts,periods}.proto` in
+The contracts are `proto/zerpto/accounting/v1/{accounts,periods,journal_entries}.proto` in
 `contract.proto`; their comments are the rules.
 
-- `Accounts/BatchGetAccounts`: at most 500 ids; ids the tenant does not have
-  are left out. `accepts_postings` means active and not a grouping account.
-- `Periods/GetPeriodForDate`: open a missing calendar-month period (safe to
-  repeat and to call concurrently) and answer open or closed. A value that is
-  not a date is `INVALID_ARGUMENT`.
+- `Accounts/BatchGetAccounts` (`src/grpc/accounts.rs`, served on `GRPC_PORT`):
+  at most 500 ids (more is `INVALID_ARGUMENT`, as is a malformed tenant or
+  account id, a prefixed id included); duplicates are answered once; ids the
+  tenant does not have are left out. `accepts_postings` is
+  `accounts::Model::accepts_postings` (active and postable, not a grouping or
+  archived account), the same rule journal entries are posted with.
+- `Accounts/GetControlAccounts` (`src/grpc/accounts.rs`): each role is filled
+  by the tenant's account with the role's standard chart code
+  (`src/grpc/control_account_code.rs`, using the code constants of
+  `src/data/standard_chart.rs`: receivable `1-1300`, payable `2-1100`, vendor
+  advances `1-1800`, unearned revenue `2-1600`), looked up in one query
+  (`accounts::Model::find_by_codes_in_tenant`). Exactly one answer per role; no
+  `account_id` when the tenant has no account with the code; an archived or
+  header account is answered with `accepts_postings` false. An empty role
+  list, `CONTROL_ACCOUNT_ROLE_UNSPECIFIED`, an unknown value, a duplicate role
+  or a malformed tenant id is `INVALID_ARGUMENT`.
+- `Periods/GetPeriodForDate` (`src/grpc/periods.rs`): opens a missing
+  calendar-month period through `periods::Model::find_or_open` (safe to
+  repeat and to call concurrently) and answers open or closed. A malformed
+  tenant id (a prefixed id included) or a value that is not a `YYYY-MM-DD`
+  date is `INVALID_ARGUMENT`.
+
+- `JournalEntries/PostJournalEntry` and `ReverseJournalEntry`
+  (`src/grpc/journal_entries.rs`, model code in
+  `src/models/journal_entries/source_entries.rs`): book and reverse the entry
+  of one source document through the same `post_in` / `reverse_in` the REST
+  journal uses. A source (`tenant_id`, `source`, `source_id`) has at most one
+  entry, enforced by the partial unique index
+  `idx_journal_entries_tenant_id_source` (reversing entries and manual entries
+  are outside it); a lost race is retried and then replays. Source types map to
+  the journal `source` values `ar_invoice`, `ap_invoice`,
+  `ap_payment_allocation` (new), `ar_payment`, `ap_payment`; `source_id` is
+  stored as the plain UUID. Refusals are outcomes (`PERIOD_CLOSED`,
+  `UNKNOWN_ACCOUNT`, `ACCOUNT_NOT_POSTABLE` with `rejected_account_ids`,
+  `CURRENCY_MISMATCH`, `SOURCE_CONFLICT`, `SOURCE_REVERSED`, `NOT_FOUND`); a
+  malformed field, unbalanced lines, an amount that is not a non-negative
+  decimal with at most two decimals, or a line with both or neither side above
+  zero is `INVALID_ARGUMENT`. The base currency is asked from IAM on every post
+  (`UNAVAILABLE` when IAM does not answer, `FAILED_PRECONDITION` for an unknown
+  tenant). "Same request" compares the date, currency and the account, debit
+  and credit of each line in order; the texts are not compared.
 
 ### Receipt and delivery journals
 
@@ -390,8 +459,6 @@ prefixes are unique across all services.
 - **Query-string dates and timestamps:** `filters::QueryParam::new(value, name, code).timestamp()` / `.date()`.
 - **Money and quantity:** strings, never floats; see `helpers::{format_amount,
   format_price, format_quantity, parse_amount}`.
-- **Uploads and downloads:** `storage::uploads::MultipartFiles`, `storage::sniff::Sniffed`,
-  `storage::file_links::FileLinks` (feature `storage`).
 
 ### Testing an endpoint
 
@@ -412,5 +479,5 @@ call it over gRPC.
 ## More
 
 - [AGENTS.md](AGENTS.md): architecture, rules and every building block (events,
-  queue jobs, scheduler, storage, relay, Sentry).
+  queue jobs, scheduler, relay, Sentry).
 - [Loco documentation](https://loco.rs/docs/)

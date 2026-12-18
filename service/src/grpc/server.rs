@@ -4,6 +4,15 @@ use zerpto_core::{
     grpc::{health::HealthService, pb::health_v1::health_server::HealthServer},
     settings::CoreSettings,
 };
+use zerpto_proto::accounting::v1::{
+    accounts_server::AccountsServer, cash_accounts_server::CashAccountsServer,
+    journal_entries_server::JournalEntriesServer, periods_server::PeriodsServer,
+};
+
+use super::{
+    accounts::AccountsService, cash_accounts::CashAccountsService,
+    journal_entries::JournalEntriesService, periods::PeriodsService,
+};
 
 /// Serves this service's gRPC API until the process stops. Add each service
 /// this one owns with another `.add_service(...)` below.
@@ -20,6 +29,14 @@ pub async fn serve(ctx: AppContext) -> Result<()> {
         .add_service(HealthServer::new(HealthService {
             service: settings.service,
         }))
+        .add_service(AccountsServer::new(AccountsService::new(ctx.db.clone())))
+        .add_service(CashAccountsServer::new(CashAccountsService::new(
+            ctx.db.clone(),
+        )))
+        .add_service(PeriodsServer::new(PeriodsService::new(ctx.db.clone())))
+        .add_service(JournalEntriesServer::new(JournalEntriesService::new(
+            ctx.clone(),
+        )))
         .serve(addr)
         .await
         .map_err(|e| Error::string(&format!("gRPC server failed: {e}")))

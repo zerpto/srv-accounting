@@ -1,8 +1,8 @@
 import type { ExtensionApiFetch } from "@zerpto/ui/extension";
 
 /**
- * Stands in for the platform API: accounts, journal entries and periods kept in memory (lost on
- * reload). Everything else is answered `404`. Add canned answers here with each new call.
+ * Stands in for the platform API: accounts, journal entries, periods and cash accounts kept in
+ * memory (lost on reload). Everything else is answered `404`. Add canned answers here with each new call.
  */
 
 type Account = {
@@ -139,6 +139,95 @@ const entries: Entry[] = [
   },
 ];
 
+type CashAccount = {
+  id: string;
+  kind: "bank" | "e_wallet" | "cash";
+  name: string;
+  bank_name: string | null;
+  account_number: string | null;
+  currency: string;
+  gl_account_id: string;
+  status: "active" | "archived";
+  created_at: string;
+};
+
+const cashAccounts: CashAccount[] = [
+  {
+    id: "cash-00000000-0000-7000-8000-000000000001",
+    kind: "bank",
+    name: "BCA Operasional",
+    bank_name: "BCA",
+    account_number: "1234567890",
+    currency: "IDR",
+    gl_account_id: accounts[3].id,
+    status: "active",
+    created_at: "2026-09-01T02:00:00Z",
+  },
+  {
+    id: "cash-00000000-0000-7000-8000-000000000002",
+    kind: "cash",
+    name: "Kas kecil",
+    bank_name: null,
+    account_number: null,
+    currency: "IDR",
+    gl_account_id: accounts[2].id,
+    status: "active",
+    created_at: "2026-09-01T02:00:00Z",
+  },
+];
+
+/** Entries of this month, so a cash account's page has movements whenever it is opened. */
+function addCashMovements() {
+  const month = new Date().toISOString().slice(0, 8);
+  const add = (
+    number: number,
+    description: string,
+    debit: Account,
+    credit: Account,
+    amount: string,
+  ) =>
+    entries.push({
+      id: `jen-00000000-0000-7000-8000-${String(number).padStart(12, "0")}`,
+      number: `JE-2026-${String(number).padStart(4, "0")}`,
+      date: `${month}01`,
+      description,
+      currency: "IDR",
+      lines: [
+        { account_id: debit.id, description: null, debit: amount, credit: "0.00" },
+        { account_id: credit.id, description: null, debit: "0.00", credit: amount },
+      ],
+      period_id: periods[4].id,
+      source: "manual",
+      source_id: null,
+      status: "posted",
+      created_at: `${month}01T0${number}:00:00Z`,
+    });
+  add(3, "Penjualan tunai", accounts[3], accounts[7], "2500000.00");
+  add(4, "Pengisian kas kecil", accounts[2], accounts[3], "750000.00");
+  add(5, "Bayar listrik", accounts[9], accounts[3], "425000.00");
+}
+addCashMovements();
+
+/** A cash account with the balance of its ledger account, as the service answers it. */
+function withBalance(cashAccount: CashAccount) {
+  const day = new Date().toISOString().slice(0, 10);
+  let balance = 0n;
+  for (const entry of entries) {
+    if (entry.date > day) continue;
+    for (const line of entry.lines) {
+      if (line.account_id === cashAccount.gl_account_id) {
+        balance += cents(line.debit) - cents(line.credit);
+      }
+    }
+  }
+  const abs = balance < 0n ? -balance : balance;
+  const sign = balance < 0n ? "-" : "";
+  return {
+    ...cashAccount,
+    balance: `${sign}${abs / 100n}.${String(abs % 100n).padStart(2, "0")}`,
+  };
+}
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -273,6 +362,59 @@ export const mockApiFetch: ExtensionApiFetch = async (path, init) => {
       }
       found.status = "archived";
       return new Response(null, { status: 204 });
+    }
+  }
+
+  // /v1/cash/accounts[/{id}]
+  if (parts[1] === "cash" && parts[2] === "accounts") {
+    const id = parts[3];
+    if (!id) {
+      if (method === "GET") {
+        const status = params.get("status");
+        return page(
+          cashAccounts
+            .filter((row) => !status || row.status === status)
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(withBalance),
+          params,
+        );
+      }
+      if (method === "POST") {
+        const ledger = accounts.find((row) => row.id === body.gl_account_id);
+        if (!ledger || !ledger.is_postable || ledger.status !== "active") {
+          return fail(422, "The ledger account must be an active account that accepts postings.");
+        }
+        if (ledger.type !== "asset") {
+          return fail(422, "The ledger account must be an asset account.");
+        }
+        if (cashAccounts.some((row) => row.gl_account_id === ledger.id)) {
+          return fail(409, "Another cash account already follows this ledger account.");
+        }
+        const isBank = body.kind === "bank";
+        const created: CashAccount = {
+          id: uuid("cash"),
+          kind: body.kind,
+          name: String(body.name).trim(),
+          bank_name: isBank ? body.bank_name : null,
+          account_number: isBank ? body.account_number : null,
+          currency: "IDR",
+          gl_account_id: ledger.id,
+          status: "active",
+          created_at: new Date().toISOString(),
+        };
+        cashAccounts.push(created);
+        return ok(withBalance(created), 201);
+      }
+    }
+    const found = cashAccounts.find((row) => row.id === id);
+    if (!found) return fail(404, "No such cash account.");
+    if (method === "GET") return ok(withBalance(found));
+    if (method === "PATCH") {
+      if ("name" in body) found.name = String(body.name).trim();
+      if ("bank_name" in body) found.bank_name = body.bank_name;
+      if ("account_number" in body) found.account_number = body.account_number;
+      if ("status" in body) found.status = body.status;
+      return ok(withBalance(found));
     }
   }
 

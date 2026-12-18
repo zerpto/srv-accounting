@@ -1,6 +1,6 @@
 import { BookOpenIcon } from "@heroicons/react/24/outline";
 import { buttonStyles, EmptyState, PageHeader, Section } from "@zerpto/ui";
-import { accountAccess, journalAccess, periodAccess } from "../permissions";
+import { accountAccess, cashAccess, journalAccess, periodAccess } from "../permissions";
 import { paths } from "../router";
 import type { PageProps } from "./page-props";
 
@@ -19,6 +19,11 @@ export function OverviewPage({ t, permissions, Link }: PageProps) {
               {journalAccess(permissions).read && (
                 <Link href={paths.journal} className={buttonStyles("secondary")}>
                   {t.openJournal}
+                </Link>
+              )}
+              {cashAccess(permissions).read && (
+                <Link href={paths.cashAccounts} className={buttonStyles("secondary")}>
+                  {t.openCashAccounts}
                 </Link>
               )}
               {accountAccess(permissions).read && (

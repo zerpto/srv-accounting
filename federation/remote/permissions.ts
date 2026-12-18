@@ -8,9 +8,11 @@ export const permissionKeys = [
   "journal.manage",
   "periods.read",
   "periods.manage",
+  "cash.read",
+  "cash.manage",
 ].map((permission) => `zerpto.${EXTENSION_KEY}.${permission}`);
 
-type Resource = "accounts" | "journal" | "periods";
+type Resource = "accounts" | "journal" | "periods" | "cash";
 
 /**
  * What the user may do with a resource, from the `permissions` the host passes. For showing and
@@ -30,3 +32,4 @@ export const journalAccess = (permissions: readonly string[]) =>
   resourceAccess(permissions, "journal");
 export const periodAccess = (permissions: readonly string[]) =>
   resourceAccess(permissions, "periods");
+export const cashAccess = (permissions: readonly string[]) => resourceAccess(permissions, "cash");

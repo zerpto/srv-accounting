@@ -47,7 +47,7 @@ impl ActiveModelBehavior for ActiveModel {
     }
 }
 
-fn is_unique_violation(err: &ModelError) -> bool {
+pub(super) fn is_unique_violation(err: &ModelError) -> bool {
     let text = err.to_string().to_lowercase();
     text.contains("unique") || text.contains("duplicate")
 }
@@ -285,7 +285,7 @@ impl Model {
                 else {
                     return Ok(Err(EntryError::UnknownAccount));
                 };
-                if !account.is_postable || !account.is_active() {
+                if !account.accepts_postings() {
                     return Ok(Err(EntryError::AccountNotPostable));
                 }
             }

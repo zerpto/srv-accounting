@@ -7,7 +7,7 @@ use super::{token_for, AuthorizationStub};
 /// accounting permission, while the IAM stand-in is alive.
 pub struct Owner {
     pub token: String,
-    // pub tenant: Uuid,
+    pub tenant: Uuid,
     _authorization: AuthorizationStub,
 }
 
@@ -20,6 +20,8 @@ impl Owner {
                 &[
                     "zerpto.accounting.accounts.read",
                     "zerpto.accounting.accounts.manage",
+                    "zerpto.accounting.cash.read",
+                    "zerpto.accounting.cash.manage",
                     "zerpto.accounting.journal.read",
                     "zerpto.accounting.journal.manage",
                     "zerpto.accounting.periods.read",
@@ -30,7 +32,7 @@ impl Owner {
         );
         Self {
             token: token_for(ctx, user, tenant),
-            // tenant,
+            tenant,
             _authorization: authorization,
         }
     }

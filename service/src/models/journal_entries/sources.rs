@@ -3,12 +3,13 @@ pub const MANUAL: &str = "manual";
 
 /// Where an entry came from: typed by hand, or created by a document. The
 /// values of `source` in the API contract.
-pub const SOURCES: [&str; 19] = [
+pub const SOURCES: [&str; 20] = [
     MANUAL,
     "ar_invoice",
     "ar_payment",
     "ap_invoice",
     "ap_payment",
+    "ap_payment_allocation",
     "goods_receipt",
     "delivery",
     "stock_adjustment",

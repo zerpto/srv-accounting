@@ -11,7 +11,7 @@
 # the same.
 key: accounting
 name: Accounting
-description: Chart of accounts, general ledger, journal entries and accounting periods.
+description: Chart of accounts, general ledger, journal entries, accounting periods and cash accounts.
 version: "0.2.1"
 core_api: "^1"
 requires:
@@ -30,6 +30,9 @@ backend:
     - { key: "journal.manage", kind: write, minimum_plan: paid, description: "Post manual journal entries and reverse entries." }
     - { key: "periods.read", kind: read, minimum_plan: paid, description: "View accounting periods." }
     - { key: "periods.manage", kind: write, minimum_plan: paid, description: "Close accounting periods." }
+    # `free`, as in the monolith: recording a payment needs a cash account to be picked.
+    - { key: "cash.read", kind: read, minimum_plan: free, description: "View cash accounts and their balances." }
+    - { key: "cash.manage", kind: write, minimum_plan: free, description: "Create, change and archive cash accounts." }
 frontend:
   mode: module-federation
   remote: ${remote}
@@ -46,6 +49,14 @@ frontend:
       route: /accounting/journal
       create_route: /accounting/journal/new
       permission: journal.read
+    - key: cash-accounts
+      group: accounting
+      order: 15
+      icon: banknotes
+      label: { en: Cash accounts, id: Kas & bank }
+      route: /accounting/cash-accounts
+      create_route: /accounting/cash-accounts/new
+      permission: cash.read
     - key: accounts
       group: accounting
       order: 20

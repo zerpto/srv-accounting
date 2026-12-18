@@ -19,6 +19,15 @@ const EQUITY: AccountType = AccountType::Equity;
 const REVENUE: AccountType = AccountType::Revenue;
 const EXPENSE: AccountType = AccountType::Expense;
 
+/// Code of Accounts Receivable, the control account of customer invoices.
+pub const ACCOUNTS_RECEIVABLE_CODE: &str = "1-1300";
+/// Code of Vendor Advances, which holds down payments to vendors.
+pub const VENDOR_ADVANCES_CODE: &str = "1-1800";
+/// Code of Accounts Payable, the control account of vendor bills.
+pub const ACCOUNTS_PAYABLE_CODE: &str = "2-1100";
+/// Code of Unearned Revenue, which holds customer money no invoice has taken.
+pub const UNEARNED_REVENUE_CODE: &str = "2-1600";
+
 pub const CHART: &[ChartEntry] = &[
     // Assets
     ChartEntry::header(
@@ -37,7 +46,7 @@ pub const CHART: &[ChartEntry] = &[
         "Money held in your business bank accounts.",
         ASSET, "1-1000"),
     ChartEntry::account(
-        "1-1300",
+        ACCOUNTS_RECEIVABLE_CODE,
         "Accounts Receivable",
         "Money customers owe you for invoices not yet paid.",
         ASSET, "1-1000"),
@@ -62,7 +71,7 @@ pub const CHART: &[ChartEntry] = &[
         "Input VAT (PPN Masukan) you paid on purchases, which you can credit against the VAT you collect.",
         ASSET, "1-1000"),
     ChartEntry::account(
-        "1-1800",
+        VENDOR_ADVANCES_CODE,
         "Vendor Advances",
         "Money paid to vendors before you received their goods or services.",
         ASSET, "1-1000"),
@@ -103,7 +112,7 @@ pub const CHART: &[ChartEntry] = &[
         "Debts and obligations you expect to settle within a year.",
         LIABILITY),
     ChartEntry::account(
-        "2-1100",
+        ACCOUNTS_PAYABLE_CODE,
         "Accounts Payable",
         "Money you owe vendors for bills not yet paid.",
         LIABILITY, "2-1000"),
@@ -128,7 +137,7 @@ pub const CHART: &[ChartEntry] = &[
         "Salaries and wages earned by staff but not yet paid.",
         LIABILITY, "2-1000"),
     ChartEntry::account(
-        "2-1600",
+        UNEARNED_REVENUE_CODE,
         "Unearned Revenue",
         "Payments received from customers for goods or services you have not yet delivered.",
         LIABILITY, "2-1000"),

@@ -5,7 +5,7 @@ import type { Messages } from "./messages";
 
 export type Host = Pick<
   ExtensionRoutesProps,
-  "path" | "search" | "locale" | "permissions" | "navigate" | "Link"
+  "path" | "search" | "locale" | "permissions" | "navigate" | "Link" | "setBreadcrumbs"
 > & { t: Messages };
 
 const HostContext = createContext<Host | null>(null);
