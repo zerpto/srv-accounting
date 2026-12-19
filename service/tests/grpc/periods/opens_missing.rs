@@ -1,5 +1,5 @@
 use chrono::NaiveDate;
-use loco_rs::{prelude::*, testing::prelude::*};
+use loco_rs::prelude::*;
 use serial_test::serial;
 use uuid::Uuid;
 use zerpto_accounting::{app::App, models::periods};

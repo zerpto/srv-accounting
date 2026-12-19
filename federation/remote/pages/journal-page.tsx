@@ -4,13 +4,13 @@ import {
   type Column,
   ComboboxField,
   DataTable,
+  DateField,
   EmptyState,
   PageContainer,
   PageHeader,
   QueryError,
   Section,
   SelectField,
-  TextField,
   TextLink,
 } from "@zerpto/ui";
 import { useMemo } from "react";
@@ -205,23 +205,21 @@ export function JournalPage() {
                   />
                 </div>
                 <div className="w-40">
-                  <TextField
+                  <DateField
                     label={t.dateFrom}
                     compact
-                    type="date"
                     value={filters.dateFrom ?? ""}
                     max={filters.dateTo}
-                    onChange={(event) => set("from", event.target.value)}
+                    onChange={(value) => set("from", value)}
                   />
                 </div>
                 <div className="w-40">
-                  <TextField
+                  <DateField
                     label={t.dateTo}
                     compact
-                    type="date"
                     value={filters.dateTo ?? ""}
                     min={filters.dateFrom}
-                    onChange={(event) => set("to", event.target.value)}
+                    onChange={(value) => set("to", value)}
                   />
                 </div>
               </>
