@@ -5,6 +5,7 @@ import {
   Alert,
   Button,
   ComboboxField,
+  DateField,
   PageContainer,
   PageFooter,
   PageHeader,
@@ -109,12 +110,21 @@ export function JournalEntryForm() {
           <Section>
             <Section.Content>
               <div className="grid gap-3.5 sm:grid-cols-3">
-                <TextField
-                  label={t.date}
-                  type="date"
-                  autoFocus
-                  error={errors.date?.message}
-                  {...register("date")}
+                <Controller
+                  control={control}
+                  name="date"
+                  render={({ field }) => (
+                    <DateField
+                      label={t.date}
+                      autoFocus
+                      error={errors.date?.message}
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                    />
+                  )}
                 />
                 <TextField
                   label={t.currency}
